@@ -65,6 +65,8 @@ function StoryItem({ song, fallback, active }: { song: Song; fallback: string; a
   return (
     <Link
       to={`/setlist/${song.id}`}
+      // 홈에서 들어왔다는 표시 — 팀 상세의 뒤로가기가 SETLIST가 아니라 홈으로 돌아가게 함
+      state={{ from: 'home' }}
       className="flex w-[66px] flex-none flex-col items-center gap-2 text-xs text-white/86"
     >
       {/* 바깥 링(2px) → 안쪽 어두운 테두리(2.5px) → 사진 */}

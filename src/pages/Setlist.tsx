@@ -51,7 +51,7 @@ export default function Setlist() {
 
       <div className="flex items-start justify-between px-5 pb-2.5 pt-5">
         <div>
-          <h1 className="m-0 text-xl font-black">SetList</h1>
+          <h1 className="m-0 text-xl font-black">Setlist</h1>
           <span className="text-xs text-white/64">
             {current
               ? `총 ${total}곡 · ${currentIdx + 1} / ${total} 진행 중`
@@ -88,7 +88,7 @@ export default function Setlist() {
                 <b className="block truncate text-[15px]">{current.title}</b>
                 <span className="block truncate text-xs text-white/64">{current.artist}</span>
               </Link>
-              <PlayLink song={current} variant="ember" size={22} className="-translate-y-[3px]" />
+              <PlayLink song={current} variant="ember" size={30} className="-translate-y-[3px]" />
             </div>
           ) : (
             <div className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-[18px] border border-white/12 bg-[#1d1c23] py-2.5 pl-3 pr-3.5 shadow-[0_14px_40px_rgba(0,0,0,.6)]">
@@ -116,35 +116,35 @@ function SongRow({ song, index, state }: { song: Song; index: number; state: 'pa
   const live = state === 'live';
   return (
     <div
-      className={`relative grid grid-cols-[22px_64px_minmax(0,1fr)_32px] items-center gap-3.5 px-2 py-4 ${
+      className={`relative grid grid-cols-[28px_64px_minmax(0,1fr)_40px] items-center gap-4 px-2.5 py-4 ${
         live ? 'rounded-[14px] border border-[#e2564a]/40 bg-[#e2564a]/12' : ''
       } ${state === 'past' ? 'opacity-[0.62]' : ''}`}
     >
       {/* 행 전체를 누르면 곡 상세(팀 정보)로 이동 — 재생 버튼은 위에 따로 둬서 겹치지 않게 함 */}
       <Link to={`/setlist/${song.id}`} aria-label={`${song.title} 팀 정보 보기`} className="absolute inset-0 rounded-[14px]" />
       {live ? (
-        <span className="flex h-3.5 items-end justify-center gap-0.5" aria-hidden="true">
+        <span className="flex h-[18px] items-end justify-center gap-[3px]" aria-hidden="true">
           {[0, 0.2, 0.4].map((d) => (
-            <i key={d} className="w-[3px] bg-[#e2564a]" style={{ animation: `eq .9s ease-in-out ${d}s infinite` }} />
+            <i key={d} className="w-[4px] bg-[#e2564a]" style={{ animation: `eq .9s ease-in-out ${d}s infinite` }} />
           ))}
         </span>
       ) : (
-        <span className={`text-center text-xs ${state === 'past' ? '' : 'text-white/64'}`}>{num}</span>
+        <span className={`text-center text-base ${state === 'past' ? '' : 'text-white/64'}`}>{num}</span>
       )}
       <Cover song={song} size={64} />
       <span className="pointer-events-none min-w-0">
-        <span className="flex min-h-[18px] min-w-0 items-center gap-1.5">
+        <span className="flex min-h-[24px] min-w-0 items-center gap-2">
           {live && (
-            <span className="inline-flex h-[11px] flex-none translate-y-[1px] items-center gap-[1.5px] rounded-[6px] bg-[#e2564a] px-[5px] pb-px text-[8px] font-bold leading-none text-white">
-              <i className="block h-[3px] w-[3px] translate-y-[0.5px] rounded-full bg-white" />
+            <span className="inline-flex h-[15px] flex-none translate-y-[1.5px] items-center gap-[2px] rounded-[8px] bg-[#e2564a] px-[6.5px] pb-px text-[10.5px] font-bold leading-none text-white">
+              <i className="block h-[4px] w-[4px] translate-y-[0.5px] rounded-full bg-white" />
               LIVE
             </span>
           )}
-          <b className={`block min-w-0 truncate text-[14.5px] leading-[18px] ${live ? 'text-[#ff9a8f]' : ''}`}>{song.title}</b>
+          <b className={`block min-w-0 truncate text-[19px] leading-[24px] ${live ? 'text-[#ff9a8f]' : ''}`}>{song.title}</b>
         </span>
-        <span className={`block truncate text-xs ${state === 'past' ? '' : 'text-white/64'}`}>{song.artist}</span>
+        <span className={`mt-0.5 block truncate text-[15.5px] ${state === 'past' ? '' : 'text-white/64'}`}>{song.artist}</span>
       </span>
-      <PlayLink song={song} variant={live ? 'solid' : 'ghost'} size={live ? 20 : 24} />
+      <PlayLink song={song} variant={live ? 'solid' : 'ghost'} size={live ? 27 : 32} />
     </div>
   );
 }

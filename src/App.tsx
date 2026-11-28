@@ -80,17 +80,17 @@ function PageTransition() {
   const inClass = !trans
     ? undefined
     : trans.dir === 'right'
-      ? 'fixed inset-0 z-[60] overflow-hidden [clip-path:inset(93px_0_0_0)] animate-[page-in-right_350ms_cubic-bezier(0.32,0.72,0,1)_both]'
-      : 'fixed inset-0 z-[60] overflow-hidden [clip-path:inset(93px_0_0_0)] animate-[page-in-left_350ms_cubic-bezier(0.32,0.72,0,1)_both]';
+      ? 'fixed inset-0 z-[60] overflow-hidden [clip-path:inset(96px_0_0_0)] animate-[page-in-right_350ms_cubic-bezier(0.32,0.72,0,1)_both]'
+      : 'fixed inset-0 z-[60] overflow-hidden [clip-path:inset(96px_0_0_0)] animate-[page-in-left_350ms_cubic-bezier(0.32,0.72,0,1)_both]';
   const outClass = !trans
     ? ''
     : trans.dir === 'right'
-      ? 'pointer-events-none fixed inset-0 z-[59] overflow-hidden [clip-path:inset(93px_0_0_0)] animate-[page-out-left_350ms_cubic-bezier(0.32,0.72,0,1)_both]'
-      : 'pointer-events-none fixed inset-0 z-[59] overflow-hidden [clip-path:inset(93px_0_0_0)] animate-[page-out-right_350ms_cubic-bezier(0.32,0.72,0,1)_both]';
+      ? 'pointer-events-none fixed inset-0 z-[59] overflow-hidden [clip-path:inset(96px_0_0_0)] animate-[page-out-left_350ms_cubic-bezier(0.32,0.72,0,1)_both]'
+      : 'pointer-events-none fixed inset-0 z-[59] overflow-hidden [clip-path:inset(96px_0_0_0)] animate-[page-out-right_350ms_cubic-bezier(0.32,0.72,0,1)_both]';
 
   return (
     <>
-      {/* 넘어가는 동안 상단 메뉴바(약 93px)는 움직이지 않고 제자리에 고정 — 두 화면의 자기 메뉴바는 clip-path 로 가리고 이 메뉴바만 보여줌 */}
+      {/* 넘어가는 동안 상단 메뉴바(약 96px)는 움직이지 않고 제자리에 고정 — 두 화면의 자기 메뉴바는 clip-path 로 가리고 이 메뉴바만 보여줌 */}
       {trans && (
         <div className="fixed inset-x-0 top-0 z-[70] mx-auto w-full max-w-[430px] bg-[#0a0a0c]">
           <Nav />

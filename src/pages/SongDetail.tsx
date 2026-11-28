@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import FallbackImage from '../components/FallbackImage';
 import { getSong, getSongs, type Song, type SongDetail as SongDetailData } from '../api/concert';
 import { FALLBACK_SONGS, SONG_GENRE, YOUTUBE_VIDEO_ID, fallbackMembers } from '../lib/concert';
@@ -24,6 +24,8 @@ function showExtras(part: string) {
 export default function SongDetail() {
   const { songId = '' } = useParams();
   const navigate = useNavigate();
+  // 홈의 스토리 원에서 들어왔으면(state.from === 'home') 뒤로가기도 홈으로, 아니면 SETLIST로
+  const fromHome = (useLocation().state as { from?: string } | null)?.from === 'home';
   const [serverSong, setServerSong] = useState<SongDetailData | null>(null);
   const [serverList, setServerList] = useState<Song[]>([]);
   // 곡을 바꾸면(주소 변경) 재생 상태가 초기화되도록 곡 번호를 같이 기억
@@ -83,7 +85,7 @@ export default function SongDetail() {
         <button
           type="button"
           aria-label="뒤로"
-          onClick={() => navigate('/setlist')}
+          onClick={() => (fromHome ? navigate('/', { state: { toAbout: true } }) : navigate('/setlist'))}
           className="relative ml-4 mt-4 inline-block"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -101,12 +103,16 @@ export default function SongDetail() {
             <div className="min-w-0">
               <span className="text-xs text-white/64">{idx >= 0 ? `${String(idx + 1).padStart(2, '0')} / ${list.length}` : '곡 정보'}</span>
               <h1 className="mb-1.5 mt-1 break-words text-[28px] font-black leading-[1.15]">{song.title}</h1>
-              <span className="text-sm text-white/82">{song.artist}</span>
-              {song.genre && (
-                <span className="ml-1.5 inline-flex h-[22px] items-center rounded-[11px] bg-white/12 px-2 text-[11px] font-bold">
-                  {song.genre}
-                </span>
-              )}
+              {/* 좁은 화면(아이폰 등)에서 장르 칩이 아티스트 옆에 안 들어가면 자연스럽게 아래 줄로 내려가도록 flex-wrap.
+                  내려가도 왼쪽 선이 아티스트 이름과 맞음 (예전엔 칩에 왼쪽 여백이 있어서 삐뚤어졌음) */}
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
+                <span className="text-sm text-white/82">{song.artist}</span>
+                {song.genre && (
+                  <span className="inline-flex h-[22px] items-center rounded-[11px] bg-white/12 px-2 text-[11px] font-bold leading-none">
+                    {song.genre}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -134,10 +140,11 @@ export default function SongDetail() {
                   />
                   <div className="flex flex-col gap-[3px] px-3 pb-3 pt-2.5">
                     <span className="flex items-center gap-1.5">
-                      <b className="text-base font-extrabold">{m.name}</b>
-                      <span className={`inline-flex h-5 items-center rounded-[10px] px-2 text-[10.5px] font-bold ${partChipClass(m.part)}`}>
+                      {/* 파트(칩)가 왼쪽, 이름이 오른쪽 — 칩 높이(20px)와 이름 줄 높이를 같게 해서 위아래 가운데를 맞춤 */}
+                      <span className={`inline-flex h-5 flex-none items-center justify-center rounded-[10px] px-2 pb-px text-center text-[10.5px] font-bold leading-none ${partChipClass(m.part)}`}>
                         {m.part}
                       </span>
+                      <b className="text-base font-extrabold leading-5">{m.name}</b>
                     </span>
                     {showExtras(m.part) && m.instagramId && (
                       <a

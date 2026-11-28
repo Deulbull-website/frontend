@@ -61,7 +61,7 @@ export default function Nav() {
           DEULBULL
         </p>
         <div className="h-px w-full max-w-[430px] bg-white/10" />
-        <nav className="flex w-full max-w-[430px] justify-center gap-[26px] py-3">
+        <nav className="flex w-full max-w-[430px] justify-center gap-[28px] py-3">
           {links.map((link) => (
             <NavLink
               key={link.to}
@@ -75,7 +75,7 @@ export default function Nav() {
                 }
               }}
               className={({ isActive }) =>
-                `relative text-[13px] font-semibold ${
+                `relative text-[15px] font-semibold ${
                   isActive ? 'text-white' : 'text-white/62 font-medium'
                 }`
               }
