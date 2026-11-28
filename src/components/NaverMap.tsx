@@ -31,7 +31,18 @@ function loadNaverMapsScript(clientId: string) {
   return scriptLoadingPromise;
 }
 
-export default function NaverMap({ className = '' }: { className?: string }) {
+// address/markerTitle/fallback을 넘기지 않으면 기존(한성대학교 창의관) 값 그대로 동작함
+export default function NaverMap({
+  className = '',
+  address = ADDRESS,
+  markerTitle = MARKER_TITLE,
+  fallback = [37.5827, 127.0091],
+}: {
+  className?: string;
+  address?: string;
+  markerTitle?: string;
+  fallback?: [number, number];
+}) {
   const mapElRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,7 +61,7 @@ export default function NaverMap({ className = '' }: { className?: string }) {
         if (!naver?.maps) return;
 
         // 기본 중심(주소 지오코딩 실패 시 대비용) — 한성대학교 대략 위치
-        const fallbackCenter = new naver.maps.LatLng(37.5827, 127.0091);
+        const fallbackCenter = new naver.maps.LatLng(fallback[0], fallback[1]);
 
         const map = new naver.maps.Map(mapElRef.current, {
           center: fallbackCenter,
@@ -61,7 +72,7 @@ export default function NaverMap({ className = '' }: { className?: string }) {
         });
 
         // 주소 → 좌표 변환 후 정확한 위치로 지도 중심 이동 + 마커 표시
-        naver.maps.Service.geocode({ query: ADDRESS }, (status: number, response: NaverGeocodeResponse) => {
+        naver.maps.Service.geocode({ query: address },(status: number, response: NaverGeocodeResponse) => {
           if (status !== naver.maps.Service.Status.OK) return;
           const items = response.v2?.addresses;
           if (!items || items.length === 0) return;
@@ -73,7 +84,7 @@ export default function NaverMap({ className = '' }: { className?: string }) {
           new naver.maps.Marker({
             position: location,
             map,
-            title: MARKER_TITLE,
+            title: markerTitle,
           });
         });
       })
@@ -84,7 +95,10 @@ export default function NaverMap({ className = '' }: { className?: string }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // 주소가 바뀌면(다른 장소를 넘기면) 지도를 다시 그림. fallback은 배열이라 매 렌더마다
+    // 새 참조가 되므로 의존성에서 제외하고 숫자 값으로만 비교함
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address, markerTitle, fallback[0], fallback[1]]);
 
   if (error) {
     return (

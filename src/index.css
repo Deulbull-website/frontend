@@ -36,6 +36,17 @@ body {
   }
 }
 
+/* 셋리스트에서 "지금 공연 중인 곡" 옆에서 막대 3개가 오르내리는 이퀄라이저 효과 */
+@keyframes eq {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 14px;
+  }
+}
+
 /* 재/먼지 입자가 아래에서 위로 천천히 떠오르며 사라지는 효과 —
    원본 시안(개발 전달용 HTML)에 정의된 것과 동일한 값입니다. */
 @keyframes ashRise {
@@ -54,3 +65,15 @@ body {
     opacity: 0;
   }
 }
+
+/* 가로 스크롤 끝에 닿았을 때 목록이 살짝 튕기는 효과 (hooks/useEdgeBounce.ts 가 data-edge 를 켬) */
+@keyframes edge-end {
+  0%, 100% { transform: translateX(0); }
+  40% { transform: translateX(-18px); }
+}
+@keyframes edge-start {
+  0%, 100% { transform: translateX(0); }
+  40% { transform: translateX(18px); }
+}
+[data-edge='end'] > * { animation: edge-end 0.5s ease-out; }
+[data-edge='start'] > * { animation: edge-start 0.5s ease-out; }

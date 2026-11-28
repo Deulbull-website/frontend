@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 
-const CONTACT_URL = 'https://open.kakao.com/o/sAIy1UKi';
+// const CONTACT_URL = 'https://open.kakao.com/o/sAIy1UKi'; // 카카오톡 링크는 이제 lib/concert.ts의 KAKAO_URL을 /contact 화면에서 사용
 
+// [기존 — 신입부원 모집 버전] 공연 버전 적용으로 주석 처리 (/apply, /gallery 라우트 자체는 그대로 살아있음)
+// const links = [
+//   { to: '/', label: 'HOME' },
+//   { to: '/apply', label: 'APPLY' },
+//   { to: '/gallery', label: 'GALLERY' },
+// ];
+
+// 공연 버전 메뉴
 const links = [
   { to: '/', label: 'HOME' },
-  { to: '/apply', label: 'APPLY' },
-  { to: '/gallery', label: 'GALLERY' },
+  { to: '/ticket', label: 'TICKET' },
+  { to: '/setlist', label: 'SETLIST' },
+  { to: '/contact', label: 'CONTACT' },
 ];
 
 export default function Nav() {
@@ -50,14 +59,14 @@ export default function Nav() {
           DEULBULL
         </p>
         <div className="h-px w-full max-w-[430px] bg-white/10" />
-        <nav className="flex w-full max-w-[430px] justify-center gap-5 py-3">
+        <nav className="flex w-full max-w-[430px] justify-center gap-[26px] py-3">
           {links.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               className={({ isActive }) =>
                 `relative text-[13px] font-semibold ${
-                  isActive ? 'text-white' : 'text-white/45 font-medium'
+                  isActive ? 'text-white' : 'text-white/62 font-medium'
                 }`
               }
             >
@@ -71,14 +80,16 @@ export default function Nav() {
               )}
             </NavLink>
           ))}
+          {/* [기존] CONTACT가 카카오톡으로 바로 연결되던 링크 — 이제 /contact 화면(카카오톡 문의 카드 포함)으로 이동
           <a
             href={CONTACT_URL}
             target="_blank"
             rel="noreferrer"
-            className="relative text-[13px] font-semibold text-white/45"
+            className="relative text-[13px] font-medium text-white/62"
           >
             CONTACT
           </a>
+          */}
         </nav>
       </div>
     </>

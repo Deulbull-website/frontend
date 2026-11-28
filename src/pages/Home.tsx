@@ -148,6 +148,7 @@ export default function Home() {
           <Reveal delay={200}>
             <div className="h-px w-11 bg-white/50" />
           </Reveal>
+          {/* [기존 — 신입부원 모집 버전] 공연 버전 적용으로 주석 처리
           <Reveal delay={280}>
             <p className="text-[26px] font-bold tracking-[0.04em] text-white">
               신입부원 모집
@@ -156,6 +157,27 @@ export default function Home() {
           <Reveal delay={360}>
             <p className="text-sm font-light tracking-[0.2em] text-white/70">
               한성대학교 중앙노래패
+            </p>
+          </Reveal>
+          */}
+
+          {/* 공연 버전 — 설야(雪夜). 한자 雪夜는 글자 오른쪽에 세로로 작게 붙음 */}
+          <Reveal delay={280}>
+            <p className="relative pl-[0.12em] text-[46px] font-bold leading-[1.15] tracking-[0.12em] text-white">
+              설야
+              <span
+                className="absolute left-full top-[6px] ml-1 whitespace-nowrap text-sm font-light leading-none tracking-[0.2em] opacity-75"
+                style={{ writingMode: 'vertical-rl' }}
+              >
+                雪夜
+              </span>
+            </p>
+          </Reveal>
+          <Reveal delay={360}>
+            <p className="text-sm font-light leading-[1.7] tracking-[0.2em] text-white/70">
+              한성대학교 중앙노래패 들불
+              <br />
+              26-2 정기공연
             </p>
           </Reveal>
         </div>
