@@ -339,6 +339,8 @@ function PosterScroller() {
         onPointerDown={(e) => {
           if (e.pointerType !== 'mouse' || !trackRef.current) return;
           drag.current = { down: true, moved: false, startX: e.clientX, startLeft: trackRef.current.scrollLeft };
+          // 드래그하는 동안은 스냅을 꺼서 손을 따라 부드럽게 움직이게 함 (손을 떼면 다시 켜져서 가까운 포스터에 맞춰짐)
+          trackRef.current.style.scrollSnapType = 'none';
         }}
         onPointerMove={(e) => {
           const d = drag.current;
@@ -349,11 +351,14 @@ function PosterScroller() {
         }}
         onPointerUp={() => {
           drag.current.down = false;
+          if (trackRef.current) trackRef.current.style.scrollSnapType = '';
         }}
         onPointerLeave={() => {
           drag.current.down = false;
+          if (trackRef.current) trackRef.current.style.scrollSnapType = '';
         }}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        // scroll-px-6: 포스터가 멈출 때 왼쪽 24px 여백(예매하러 가기 버튼과 같은 여백)을 남기고 맞춰짐
+        className="flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto overscroll-x-contain px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {POSTERS.map((p, i) => (
           <PosterSlide

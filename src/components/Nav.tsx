@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import { scrollToAbout } from '../lib/scroll';
 
 // const CONTACT_URL = 'https://open.kakao.com/o/sAIy1UKi'; // 카카오톡 링크는 이제 lib/concert.ts의 KAKAO_URL을 /contact 화면에서 사용
 
@@ -23,6 +24,7 @@ export default function Nav() {
   // CSS position:sticky가 브라우저 뷰포트 기준으로 동작하지 않는 문제가 있음.
   // 그래서 센티널(sentinel)을 관찰해 직접 pinned 상태를 계산하고,
   // pinned일 때만 position:fixed로 전환해 크롬 주소창처럼 화면 상단에 계속 붙어있게 함.
+  const { pathname } = useLocation();
   const [pinned, setPinned] = useState(false);
   const [barHeight, setBarHeight] = useState(0);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -64,6 +66,14 @@ export default function Nav() {
             <NavLink
               key={link.to}
               to={link.to}
+              // HOME 은 히어로가 아니라 메뉴바가 맨 위에 오는 본문 시작 위치로 이동 (이미 홈이면 그 자리로 부드럽게 스크롤)
+              state={link.to === '/' ? { toAbout: true } : undefined}
+              onClick={(e) => {
+                if (link.to === '/' && pathname === '/') {
+                  e.preventDefault();
+                  scrollToAbout('smooth');
+                }
+              }}
               className={({ isActive }) =>
                 `relative text-[13px] font-semibold ${
                   isActive ? 'text-white' : 'text-white/62 font-medium'

@@ -62,7 +62,7 @@ export default function Setlist() {
           href={PLAYLIST_URL}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-[24px] items-center gap-1 rounded-[12px] bg-[#f2efe8] px-2 text-[12px] font-medium leading-none text-[#0b0a0e]"
+          className="inline-flex h-[24px] items-center gap-[3px] rounded-[12px] bg-[#f2efe8] px-[7px] text-[12px] font-medium leading-none tracking-[-0.06em] text-[#0b0a0e]"
         >
           <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 4v16l14-8Z" fill="currentColor" />
@@ -79,7 +79,7 @@ export default function Setlist() {
 
       {/* 하단 고정 바 */}
       {(
-        <div className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] px-3.5 pb-7">
+        <div className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] animate-[bar-up_0.6s_cubic-bezier(0.22,1,0.36,1)_both] px-3.5 pb-7">
           {current ? (
             <div className="grid grid-cols-[62px_minmax(0,1fr)_34px] items-center gap-3.5 rounded-[20px] border border-[#e2564a]/45 bg-[#1d1c23] px-4 py-4 shadow-[0_14px_40px_rgba(0,0,0,.6)]">
               <Cover song={current} size={62} radius="rounded-[10px]" />
@@ -116,7 +116,7 @@ function SongRow({ song, index, state }: { song: Song; index: number; state: 'pa
   const live = state === 'live';
   return (
     <div
-      className={`relative grid grid-cols-[22px_48px_minmax(0,1fr)_32px] items-center gap-3 px-2 py-2.5 ${
+      className={`relative grid grid-cols-[22px_64px_minmax(0,1fr)_32px] items-center gap-3.5 px-2 py-4 ${
         live ? 'rounded-[14px] border border-[#e2564a]/40 bg-[#e2564a]/12' : ''
       } ${state === 'past' ? 'opacity-[0.62]' : ''}`}
     >
@@ -131,7 +131,7 @@ function SongRow({ song, index, state }: { song: Song; index: number; state: 'pa
       ) : (
         <span className={`text-center text-xs ${state === 'past' ? '' : 'text-white/64'}`}>{num}</span>
       )}
-      <Cover song={song} size={48} />
+      <Cover song={song} size={64} />
       <span className="pointer-events-none min-w-0">
         <span className="flex min-h-[18px] min-w-0 items-center gap-1.5">
           {live && (

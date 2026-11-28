@@ -6,7 +6,7 @@ import type { Song, SongMember } from '../api/concert';
 export const CONCERT = {
   title: '설야',
   titleHanja: '雪夜',
-  subtitle: '한성대학교 중앙노래패 들불 26-2 정기공연',
+  subtitle: '들불 26-2 정기공연',
   venue: '플렉스 라운지',
   durationMin: 180,
   price: 5000, // 얼리버드(온라인) 1인 가격 — 서버도 5,000원 고정

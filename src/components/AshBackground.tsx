@@ -146,7 +146,14 @@ export default function AshBackground() {
   return (
     <>
       {/* 1) 주황/붉은 빛 덩어리 — 숨쉬듯 깜빡이던 emberPulse 애니메이션은 제거하고 고정 */}
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      {/* 맨 위 약 140px은 마스크로 서서히 투명하게 — 이 덩어리들이 위쪽 가장자리에서 잘리면서 생기던 얇은 주황/빨간 선 제거 */}
+      <div
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+        style={{
+          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0px, #000 140px)',
+          maskImage: 'linear-gradient(to bottom, transparent 0px, #000 140px)',
+        }}
+      >
         {glowBlobs.map((b, i) => (
           <span
             key={i}

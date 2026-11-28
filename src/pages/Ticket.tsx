@@ -29,13 +29,12 @@ export default function Ticket() {
   const deadlineDays = daysUntil(CONCERT.earlyBirdDeadlineDay, now);
 
   return (
-    <div className="relative mx-auto min-h-screen w-full max-w-[430px] bg-[#0b0a0e] pb-[150px] text-white">
+    <div className="relative mx-auto min-h-screen w-full max-w-[430px] bg-[#0b0a0e] pb-[190px] text-white">
       <Nav />
 
       <div className="px-6 pt-[22px]">
         <p className="m-0 mb-3.5 text-xl font-black">Ticket</p>
-        <p className="mb-0.5 text-xs text-white/64">{CONCERT.subtitle}</p>
-        <h1 className="mt-0.5 text-[40px] font-black leading-[1.1] tracking-[0.06em]">
+        <h1 className="mt-0.5 text-[34px] font-black leading-[1.1] tracking-[0.06em]">
           {CONCERT.title}
           <span className="ml-2 text-[0.5em] font-light tracking-[0.1em] opacity-75">{CONCERT.titleHanja}</span>
         </h1>
@@ -47,12 +46,13 @@ export default function Ticket() {
             placeholder="포스터"
             className="h-[172px] w-[122px] rounded-[10px]"
           />
-          <dl className="m-0 grid grid-cols-[62px_minmax(0,1fr)] content-start gap-y-3 text-[13.5px]">
+          <dl className="m-0 grid grid-cols-[62px_minmax(0,1fr)] content-start gap-y-[18px] text-[13.5px]">
             <dt className="text-white/64">관람 시간</dt>
             <dd>{CONCERT.durationMin}분</dd>
             <dt className="text-white/64">가격</dt>
             <dd>
-              <b className="text-base">{won(CONCERT.price)}</b>
+              {/* 관람 시간(180분)과 같은 글씨 크기·굵기 */}
+              <span>{won(CONCERT.price)}</span>
               <br />
               <span className="text-xs text-white/64">현장 {won(CONCERT.onSitePrice)}</span>
             </dd>
@@ -80,7 +80,7 @@ export default function Ticket() {
       </div>
 
       {/* 하단 고정 바 — D-day + 카카오톡 문의 + 예매하기 */}
-      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] border-t border-white/10 bg-[#0b0a0e] px-5 pb-[30px] pt-4">
+      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] animate-[bar-up_0.6s_cubic-bezier(0.22,1,0.36,1)_both] border-t border-white/10 bg-[#0b0a0e] px-5 pb-[30px] pt-4">
         <div className="mb-2.5 flex items-baseline justify-between">
           <span className="text-xs text-white/64">
             {deadlineDays >= 0 ? '얼리버드 마감까지' : '얼리버드 예매가 마감되었어요'}

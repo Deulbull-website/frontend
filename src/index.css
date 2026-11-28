@@ -77,3 +77,31 @@ body {
 }
 [data-edge='end'] > * { animation: edge-end 0.5s ease-out; }
 [data-edge='start'] > * { animation: edge-start 0.5s ease-out; }
+
+/* 튕기는 동안에는 스냅을 잠깐 꺼서, 움직이는 포스터를 스냅이 계속 끌어당기며 떨리는 현상을 막음 */
+[data-edge] { scroll-snap-type: none !important; }
+
+/* TICKET 하단 바가 화면 아래에서 위로 올라오며 나타나는 효과 */
+@keyframes bar-up {
+  from { transform: translateY(100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* 메뉴로 페이지를 이동할 때 책장을 넘기듯 옆으로 넘어가는 효과 (App.tsx 의 PageTransition).
+   in: 새 화면이 들어옴 / out: 이전 화면이 밀려 나감 */
+@keyframes page-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes page-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes page-out-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@keyframes page-out-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}

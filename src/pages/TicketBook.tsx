@@ -129,7 +129,7 @@ export default function TicketBook() {
   return (
     <div className="mx-auto min-h-screen w-full max-w-[430px] bg-[#0b0a0e] text-white">
       {/* 상단: 포스터를 흐리게 깐 헤더 */}
-      <div className="relative h-[242px] overflow-hidden">
+      <div className="relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute -inset-[30px] blur-[26px] brightness-50">
           <FallbackImage src={POSTER_SRC} alt="" placeholder="" className="h-full w-full border-0 bg-[#1a1820]" />
         </div>
@@ -139,31 +139,31 @@ export default function TicketBook() {
           <Progress step={1} />
           <span className="mt-2.5 block text-[13px] text-white/70">STEP 1 · 예매자 정보</span>
         </div>
-        <div className="relative grid grid-cols-[minmax(0,1fr)_104px] items-end gap-4 px-6 pt-3.5">
-          <div>
-            <span className="text-xs text-white/75">들불 26-2 정기공연</span>
-            <h1 className="mb-1.5 mt-0.5 text-4xl font-black leading-[1.1] tracking-[0.06em]">
+        {/* 왼쪽: 설야 · 날짜를 쌓고, 오른쪽 가격 줄과 맨 아래를 맞춤 */}
+        <div className="relative flex items-end justify-between gap-4 px-6 pb-3.5 pt-3.5">
+          <div className="flex min-w-0 flex-col gap-2.5">
+            <h1 className="m-0 text-4xl font-black leading-[1.1] tracking-[0.06em]">
               {CONCERT.title}
               <span className="ml-2 text-[0.5em] font-light tracking-[0.1em] opacity-75">{CONCERT.titleHanja}</span>
             </h1>
-            <span className="text-[13px] text-white/85">{CONCERT.showStartDateLabel}</span>
+            <span className="pb-[2px] text-[13px] leading-none text-white/85">{CONCERT.showStartDateLabel}</span>
           </div>
-          <FallbackImage
-            src={POSTER_SRC}
-            alt="포스터"
-            placeholder="포스터"
-            className="h-[146px] w-[104px] rounded-lg shadow-[0_10px_30px_rgba(0,0,0,.5)]"
-          />
+          <div className="flex flex-none flex-col items-end gap-3">
+            <FallbackImage
+              src={POSTER_SRC}
+              alt="포스터"
+              placeholder="포스터"
+              className="h-[146px] w-[104px] rounded-lg shadow-[0_10px_30px_rgba(0,0,0,.5)]"
+            />
+            <span className="flex items-baseline gap-2">
+              <s className="text-[13px] text-white/58">현장 {won(CONCERT.onSitePrice)}</s>
+              <b className="text-[22px] leading-none">{won(CONCERT.price)}</b>
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="mx-6 flex items-center justify-between border-b border-white/10 pb-3.5 pt-1">
-        <span className="text-[13px] text-white/64">얼리버드 티켓</span>
-        <span className="flex items-baseline gap-2">
-          <s className="text-[13px] text-white/58">현장 {won(CONCERT.onSitePrice)}</s>
-          <b className="text-[22px]">{won(CONCERT.price)}</b>
-        </span>
-      </div>
+      <div className="mx-6 border-b border-white/10" />
 
       {/* 예매자 정보 */}
       <div className="px-6 pb-[26px] pt-[22px]">
