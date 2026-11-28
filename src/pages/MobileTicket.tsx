@@ -5,7 +5,9 @@ import { ApiError, getTicket, type TicketResponse } from '../api/concert';
 import { CONCERT, shortDateLabel } from '../lib/concert';
 
 // 문자로 받은 링크(/t/:ticketToken)로 열리는 모바일 QR 티켓.
-// QR에는 토큰만 담고, 이름·인원·입장 현황은 서버에서 불러옴 (10초마다 갱신 → 스태프 입장 처리 바로 반영)
+// QR에는 토큰만 담고, 이름·인원은 서버에서 한 번 불러옴.
+// 입장 현황(몇 명 입장했는지)은 QR을 스캔한 스태프용 화면(비밀번호 입력)에서만 보므로 여기서는 보여주지 않고,
+// 관객이 QR만 보여주는 화면이라 주기적으로 다시 불러오지도 않음
 export default function MobileTicket() {
   const { ticketToken = '' } = useParams();
   const [ticket, setTicket] = useState<TicketResponse | null>(null);
@@ -13,23 +15,18 @@ export default function MobileTicket() {
 
   useEffect(() => {
     let cancelled = false;
-    const load = () => {
-      getTicket(ticketToken)
-        .then((t) => {
-          if (cancelled) return;
-          setTicket(t);
-          setError(null);
-        })
-        .catch((e: unknown) => {
-          if (cancelled) return;
-          setError(e instanceof ApiError && e.status === 404 ? 'notfound' : 'network');
-        });
-    };
-    load();
-    const timer = window.setInterval(load, 10000);
+    getTicket(ticketToken)
+      .then((t) => {
+        if (cancelled) return;
+        setTicket(t);
+        setError(null);
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        setError(e instanceof ApiError && e.status === 404 ? 'notfound' : 'network');
+      });
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
     };
   }, [ticketToken]);
 
@@ -75,10 +72,7 @@ export default function MobileTicket() {
               <div className="text-center">
                 <b className="text-lg">{ticket.name}님</b>
                 <p className="mt-1 text-[13px] text-[#0b0a0e]/70">
-                  {ticket.ticketCount}매 · 입장{' '}
-                  <b className="text-[#b8361f]">
-                    {ticket.enteredCount} / {ticket.ticketCount}
-                  </b>
+                  {ticket.ticketCount}매
                 </p>
                 {ticket.status !== '입금확인' && (
                   <p className="mt-2 text-xs font-bold text-[#b8361f]">입금 확인 후 입장할 수 있어요</p>
