@@ -1,7 +1,6 @@
 // 정기공연(설야) 화면에서 공통으로 쓰는 고정 정보와 날짜 계산.
 // 공연 정보가 바뀌면 이 파일만 고치면 됩니다.
 import { useEffect, useState } from 'react';
-import type { Song, SongMember } from '../api/concert';
 
 export const CONCERT = {
   title: '설야',
@@ -92,73 +91,22 @@ export function useNow(intervalMs = 60000) {
   return now;
 }
 
-// 서버에서 곡 목록을 아직 못 받았거나(로딩 중·연결 실패) 서버에 곡이 비어 있을 때 대신 보여주는
-// 셋리스트 22곡. 서버에 같은 순서로 곡이 들어 있으면 서버 데이터가 우선이고, 이 목록은 쓰이지 않음.
-// (id는 순서 번호 — 서버에 1번부터 같은 순서로 넣었다면 서버 id와 일치함)
-// [아티스트, 제목, 보컬, 기타1, 기타2, 베이스, 드럼, 키보드] — '-' 또는 빈 칸은 해당 파트 없음, 키보드가 여러 명이면 쉼표로 구분
-type Row = [string, string, string, string, string, string, string, string];
-const FALLBACK_LIST: Row[] = [
-  ['Tommy heavenly6', 'Pray', '민정기', '전지혜', '-', '조범규', '전혜윤', '-'],
-  ['The Volunteers', 'RBF', '정예진', '우상우', '김도연', '김민지', '강동호', '-'],
-  ['The Volunteers', 'S.A.D', '민정기', '김도연', '김나경', '최은실', '윤시원', '-'],
-  ['The Volunteers', 'Broken Wedding', '최수아', '김나경', '이성준', '김영기', '최혜린', '-'],
-  ['Back number', '크리스마스 송', '최수아', '김성연', '-', '이다영', '박지상', '박민지'],
-  ['Mrs. green apple', 'lilac', '한원채', '주은찬', '예현진', '한인교', '권연준', '김명진'],
-  ['브로큰발렌타인', '화석의 노래', '김서휘', '오교진', '이성준', '조윤교', '김소은', '-'],
-  ['Mariah Carey', 'All I Want for Christmas Is You', '박서현', '현서빈', '-', '임체영', '신하영', '이정진, 박민지'],
-  ['터치드', 'Stand up!', '조현정', '주은찬', '현서빈', '박진영', '박지민', '노종연'],
-  ['쏜애플', '아카시아', '김서휘', '양정재', '조영채', '전유안', '강동호', '박민지'],
-  ['데카당', '토마토 살인사건', '임가영', '양정재', '임가영', '조범규', '강동호', '-'],
-  ['김뜻돌', 'Psychomania', '정예진', '우상우', '정예진', '김민지', '권연준', '-'],
-  ['로맨틱펀치', '몽유병', '한원채', '조영채', '전지혜', '박도윤', '정원석', '이정진'],
-  ['터치드', '얼음요새', '박서현', '염지훈', '박서현', '김리아', '권연준', '이은서'],
-  ['ADO/Vaundy', '역광', '임가영', '양정재', '-', '최민준', '강동호', '-'],
-  ['KARDI(카디)', 'PARTY', '이재인', '조영채', '김나경', '김리아', '박지민', '주은찬'],
-  ['부활', 'Lonely Night', '조현정', '이성준', '예현진', '임체영', '김소은', '안혜린'],
-  ['wave to earth', 'cherry flavoured love inside your heart', '박지환', '김수현', '김도연', '이재현', '유민지', '김명진'],
-  ['혁오', '맛있는 술', '김우식', '주은찬', '임종욱', '전유안', '박지민', ''],
-  ['크리스탈 티', '나쁜아이', '이재인', '오교진', '임종욱', '김영기', '박지민', '-'],
-  ['리도어', 'Feathers', '박지환', '예현진', '-', '이재현', '강동호', '노종연, 박민지'],
-  ['Official髭男dism', 'Pretender', '임가영', '김영지', '-', '최민준', '김소은', '남민지, 이은서'],
-];
-const PART_LABELS = ['보컬', '기타1', '기타2', '베이스', '드럼', '키보드'];
-
-// 팀 정보 장르는 전 곡 J-Rock
+// 팀 정보 장르는 전 곡 J-Rock으로 표시 (서버 장르 값은 쓰지 않음)
 export const SONG_GENRE = 'J-Rock';
 
-export const FALLBACK_SONGS: Song[] = FALLBACK_LIST.map(([artist, title], i) => ({
-  id: i + 1,
-  sortOrder: i + 1,
-  title,
-  artist,
-  genre: SONG_GENRE,
-  // 서버 데이터가 없을 때의 화면 디자인: 1번째 곡이 재생 중(LIVE)인 모습
-  isCurrent: i === 0,
-  teamProfileImageUrl: null,
-}));
-
-// 멤버의 인스타 ID와 한 줄 소개 — "곡 번호-이름" 기준. 채워 넣으면 팀 상세 카드에 자동으로 나옴
-// (카드에는 보컬·기타만 보임). 지금 1번 곡(Pray) 값은 디자인 확인용 예시임.
-const MEMBER_EXTRAS: Record<string, { instagramId?: string; message?: string }> = {
-  '1-민정기': { instagramId: 'jeonggi_vocal', message: '첫 무대, 떨리지만 제일 즐겁게 부를게요!' },
-  '1-전지혜': { instagramId: 'jihye_guitar', message: '기타 소리로 설야의 밤을 가득 채울게요.' },
-  '1-조범규': { instagramId: 'beomgyu_bass', message: '묵직하게 받쳐줄게요.' },
-  '1-전혜윤': { instagramId: 'hyeyun_drum', message: '박자는 제게 맡기세요!' },
+// 곡 목록·팀 명단은 서버(DB)에서 받아옴. 서버가 사진 주소를 안 주면 곡 제목으로 앨범 사진을 찾아 대신 보여줌
+// (파일은 public/images/album/ — 곡 제목 → 파일 번호)
+const ALBUM_IMAGE: Record<string, string> = {
+  'Pray': '01', '"RBF"': '02', 'S.A.D': '03', 'Broken Wedding': '04', '크리스마스 송': '05', 'Lilac': '06',
+  '화석의 노래': '07', 'All I Want for Christmas Is You': '08', 'Stand Up!': '09', '아카시아': '10',
+  '토마토 살인사건': '11', 'Psychomania': '12', '몽유병': '13', '얼음요새': '14', '역광': '15', 'PARTY': '16',
+  'Lonely Night': '17', 'cherry flavoured love inside your heart': '18', '맛있는 술': '19', '나쁜아이': '20',
+  'Feathers': '21', 'Pretender': '22',
 };
-
-// 곡 id별 기본 멤버 (서버에 멤버가 아직 없을 때 팀 정보 화면에 보여줌)
-export function fallbackMembers(songId: number): SongMember[] {
-  const row = FALLBACK_LIST[songId - 1];
-  if (!row) return [];
-  const members: SongMember[] = [];
-  row.slice(2).forEach((cell, p) => {
-    cell
-      .split(',')
-      .map((n) => n.trim())
-      .filter((n) => n && n !== '-')
-      .forEach((name) => members.push({ name, part: PART_LABELS[p], ...MEMBER_EXTRAS[`${songId}-${name}`] }));
-  });
-  return members;
+export function albumImage(song: { title: string; teamProfileImageUrl?: string | null }) {
+  if (song.teamProfileImageUrl) return song.teamProfileImageUrl;
+  const n = ALBUM_IMAGE[song.title];
+  return n ? `/images/album/${n}.jpg` : null;
 }
 
 // 곡 재생(원곡 듣기) 링크 — 모든 곡이 같은 영상으로 연결됨 (곡마다 다르게 하려면 API에 링크 필드가 필요)
@@ -166,5 +114,8 @@ export const SONG_YOUTUBE_URL = 'https://youtu.be/q6rj0VSGHwg?si=X_WKRE2tAe7kSmB
 // 팀 상세 화면에서 바로 재생하는 영상의 유튜브 ID (위 링크의 영상과 같음)
 export const YOUTUBE_VIDEO_ID = 'q6rj0VSGHwg';
 // 셋리스트 "전체 재생" 유튜브 재생목록
+// QR에 담는 스태프 입장 처리 화면 주소 (뒤에 /{티켓 토큰}). 스태프가 폰 카메라로 찍으면 바로 열림
+export const STAFF_QR_BASE = 'https://deulbull.store/staff/tickets';
+
 export const PLAYLIST_URL =
-  'https://youtube.com/playlist?list=PLqE8C6pHDigFYlIRrihOBo9z5XBResZlC&si=x-hYgFERQfwbhIq3';
+  'https://youtube.com/playlist?list=PLHNUxCpY0ohc&si=bdKVzw17fJgzvDfA';

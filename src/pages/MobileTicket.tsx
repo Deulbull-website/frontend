@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { ApiError, getTicket, type TicketResponse } from '../api/concert';
-import { CONCERT, shortDateLabel } from '../lib/concert';
+import { CONCERT, STAFF_QR_BASE, shortDateLabel } from '../lib/concert';
 
 // 문자로 받은 링크(/t/:ticketToken)로 열리는 모바일 QR 티켓.
 // QR에는 토큰만 담고, 이름·인원은 서버에서 한 번 불러옴.
@@ -29,6 +29,8 @@ export default function MobileTicket() {
       cancelled = true;
     };
   }, [ticketToken]);
+
+  const paid = ticket?.status !== '입금대기';
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[430px] bg-[#060608] pb-12 text-white">
@@ -62,21 +64,30 @@ export default function MobileTicket() {
             </div>
 
             <div className="flex flex-col items-center gap-3 px-[22px] pb-[18px] pt-[22px]">
-              <div
-                role="img"
-                aria-label="입장 QR 코드"
-                className="box-border h-[170px] w-[170px] rounded-xl bg-white p-2.5"
-              >
-                <QRCodeSVG value={ticketToken} size={150} fgColor="#0b0a0e" bgColor="#ffffff" level="M" />
-              </div>
+              {paid ? (
+                <div
+                  role="img"
+                  aria-label="입장 QR 코드"
+                  className="box-border h-[170px] w-[170px] rounded-xl bg-white p-2.5"
+                >
+                  <QRCodeSVG value={`${STAFF_QR_BASE}/${ticketToken}`} size={150} fgColor="#0b0a0e" bgColor="#ffffff" level="M" />
+                </div>
+              ) : (
+                // 입금 확인 전에는 QR 대신 안내를 보여줌
+                <div className="box-border flex h-[170px] w-[170px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#0b0a0e]/25 bg-white text-center">
+                  <b className="text-base text-[#b8361f]">입금 확인 전</b>
+                  <span className="text-[12px] leading-[1.5] text-[#0b0a0e]/65">
+                    입금이 확인되면
+                    <br />
+                    QR이 나타나요
+                  </span>
+                </div>
+              )}
               <div className="text-center">
                 <b className="text-lg">{ticket.name}님</b>
                 <p className="mt-1 text-[13px] text-[#0b0a0e]/70">
                   {ticket.ticketCount}매
                 </p>
-                {ticket.status !== '입금확인' && (
-                  <p className="mt-2 text-xs font-bold text-[#b8361f]">입금 확인 후 입장할 수 있어요</p>
-                )}
               </div>
             </div>
 
@@ -93,9 +104,15 @@ export default function MobileTicket() {
             </div>
           </div>
           <p className="mx-7 mt-5 text-center text-[12.5px] leading-[1.7] text-white/64">
-            입장 시 이 QR을 티켓 부스 스태프에게 보여주세요.
-            <br />
-            화면 밝기를 높이면 더 빨리 인식돼요.
+            {paid ? (
+              <>
+                입장 시 이 QR을 티켓 부스 스태프에게 보여주세요.
+                <br />
+                화면 밝기를 높이면 더 빨리 인식돼요.
+              </>
+            ) : (
+              '입금 확인 후 이 화면에서 QR을 확인할 수 있어요. 카카오톡으로 문의해 주세요.'
+            )}
           </p>
         </>
       )}

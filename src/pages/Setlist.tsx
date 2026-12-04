@@ -3,14 +3,13 @@ import { Link } from 'react-router-dom';
 import Nav from '../components/Nav';
 import FallbackImage from '../components/FallbackImage';
 import { getSongs, type Song } from '../api/concert';
-import { CONCERT, FALLBACK_SONGS, PLAYLIST_URL, SONG_YOUTUBE_URL, ddayLabel, useNow } from '../lib/concert';
+import { CONCERT, PLAYLIST_URL, SONG_YOUTUBE_URL, albumImage, ddayLabel, useNow } from '../lib/concert';
 
 const POLL_MS = 5000; // 공연 중 곡 진행을 5초마다 다시 확인
 
 // SETLIST 탭 — 공연 전(모든 곡 같은 밝기) / 공연 중(지난 곡은 흐리게, 현재 곡 강조) 타임테이블
 export default function Setlist() {
-  // 서버 데이터를 받기 전(로딩)·연결 실패·서버에 곡이 비어 있을 때는 기본 셋리스트(FALLBACK_SONGS)를 보여줘서
-  // "불러오는 중" 없이 처음부터 시안 그대로의 화면이 나옴. 한 번이라도 받아오면 그 값을 유지함
+  // 곡 목록은 서버(DB)에서 받아옴 (공연 중에는 5초마다 다시 확인)
   const [serverSongs, setServerSongs] = useState<Song[] | null>(null);
   const now = useNow();
 
@@ -40,7 +39,7 @@ export default function Setlist() {
     };
   }, []);
 
-  const songs = serverSongs && serverSongs.length > 0 ? serverSongs : FALLBACK_SONGS;
+  const songs = serverSongs ?? [];
   const currentIdx = songs.findIndex((s) => s.isCurrent);
   const current = currentIdx >= 0 ? songs[currentIdx] : null;
   const total = songs.length;
@@ -71,6 +70,10 @@ export default function Setlist() {
         </a>
       </div>
 
+      {serverSongs === null && <p className="px-5 pt-10 text-center text-sm text-white/64">불러오는 중…</p>}
+      {serverSongs !== null && songs.length === 0 && (
+        <p className="px-5 pt-10 text-center text-sm text-white/64">셋리스트는 아직 준비 중이에요.</p>
+      )}
       <div className="flex flex-col px-3">
         {songs.map((song, idx) => (
           <SongRow key={song.id} song={song} index={idx} state={current ? (idx < currentIdx ? 'past' : idx === currentIdx ? 'live' : 'next') : 'next'} />
@@ -153,7 +156,7 @@ function Cover({ song, size, radius = 'rounded-lg' }: { song: Song; size: number
   return (
     <span className={`pointer-events-none block overflow-hidden bg-[#24232a] ${radius}`} style={{ width: size, height: size }}>
       <FallbackImage
-        src={song.teamProfileImageUrl}
+        src={albumImage(song)}
         alt=""
         placeholder="♪"
         className="h-full w-full border-0 bg-transparent text-lg text-white/40"

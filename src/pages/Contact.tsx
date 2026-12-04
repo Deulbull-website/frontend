@@ -1,9 +1,10 @@
+import { Link } from 'react-router-dom';
 import Nav from '../components/Nav';
 import { KakaoIcon } from './Ticket';
 import { KAKAO_URL } from '../lib/concert';
 
 // CONTACT 탭 — 시안대로 "들불 챗봇" 카드와 "카카오톡 오픈채팅" 카드 2개.
-// 챗봇은 아직 서버(API)와 연결하지 않고 화면(디자인)만 시안 그대로 둠.
+// 들불 챗봇 카드를 누르면 챗봇 채팅방(/chatbot)으로 이동.
 export default function Contact() {
   return (
     <div className="relative mx-auto min-h-screen w-full max-w-[430px] bg-[#0b0a0e] pb-12 text-white">
@@ -15,8 +16,10 @@ export default function Contact() {
       </div>
 
       <div className="flex flex-col gap-3 px-5 pt-[26px]">
-        {/* 들불 챗봇 — 아직 연결 전이라 누를 수 있는 링크가 아니라 표시만 함 */}
-        <div className="grid grid-cols-[78px_minmax(0,1fr)_20px] items-center gap-3.5 rounded-[18px] border border-white/8 bg-[#16151b] px-4 py-[18px]">
+        {/* 들불 챗봇 — 누르면 채팅방으로 */}
+        <Link
+          to="/chatbot"
+          className="grid grid-cols-[78px_minmax(0,1fr)_20px] items-center gap-3.5 rounded-[18px] border border-white/8 bg-[#16151b] px-4 py-[18px]">
           <img
             src="/images/logo.png"
             alt=""
@@ -30,7 +33,7 @@ export default function Contact() {
             </span>
           </span>
           <Chevron />
-        </div>
+        </Link>
 
         {/* 카카오톡 오픈채팅 (기존에 쓰던 문의 링크 그대로) */}
         <a

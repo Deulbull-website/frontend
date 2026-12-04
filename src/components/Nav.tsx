@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { scrollToAbout } from '../lib/scroll';
 
 // const CONTACT_URL = 'https://open.kakao.com/o/sAIy1UKi'; // 카카오톡 링크는 이제 lib/concert.ts의 KAKAO_URL을 /contact 화면에서 사용
@@ -57,9 +57,20 @@ export default function Nav() {
           pinned ? 'fixed inset-x-0 top-0 mx-auto w-full max-w-[430px]' : 'relative w-full'
         }`}
       >
-        <p className="mb-3 font-['Bebas_Neue',_Impact,_sans-serif] text-[26px] leading-[22px] tracking-[0.22em] text-white">
+        {/* DEULBULL 로고를 누르면 맨 위 히어로 화면으로 (이미 홈이면 부드럽게 맨 위로 스크롤) */}
+        <Link
+          to="/"
+          aria-label="홈 첫 화면으로"
+          onClick={(e) => {
+            if (pathname === '/') {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
+          className="mb-3 block font-['Bebas_Neue',_Impact,_sans-serif] text-[34px] leading-[28px] tracking-[0.22em] text-white"
+        >
           DEULBULL
-        </p>
+        </Link>
         <div className="h-px w-full max-w-[430px] bg-white/10" />
         <nav className="flex w-full max-w-[430px] justify-center gap-[28px] py-3">
           {links.map((link) => (

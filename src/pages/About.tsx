@@ -38,8 +38,8 @@ export default function About() {
       <Nav />
 
       {/* ABOUT 섹션 */}
-      {/* scroll-mt-[96px]: 히어로에서 내려올 때 고정된 메뉴바(약 96px) 바로 아래에 스토리 원이 오도록 */}
-      <section data-snap-section className="flex scroll-mt-[96px] flex-col justify-start pb-[110px]">
+      {/* scroll-mt-[102px]: 히어로에서 내려올 때 고정된 메뉴바(약 102px) 바로 아래에 스토리 원이 오도록 */}
+      <section data-snap-section className="flex scroll-mt-[102px] flex-col justify-start pb-[110px]">
         {/* 메뉴 바로 아래 팀 스토리 원 */}
         <Reveal delay={0} className="pt-4">
           <StoryCircles />

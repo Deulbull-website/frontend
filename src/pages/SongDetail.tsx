@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import FallbackImage from '../components/FallbackImage';
 import { getSong, getSongs, type Song, type SongDetail as SongDetailData } from '../api/concert';
-import { FALLBACK_SONGS, SONG_GENRE, YOUTUBE_VIDEO_ID, fallbackMembers } from '../lib/concert';
+import { SONG_GENRE, YOUTUBE_VIDEO_ID, albumImage } from '../lib/concert';
 
 // 파트별 색 칩: 보컬 주황 · 기타 노랑 · 베이스 파랑 · 드럼 초록 · 키보드 보라 (그 외는 회색)
 function partChipClass(part: string) {
@@ -27,6 +27,7 @@ export default function SongDetail() {
   // 홈의 스토리 원에서 들어왔으면(state.from === 'home') 뒤로가기도 홈으로, 아니면 SETLIST로
   const fromHome = (useLocation().state as { from?: string } | null)?.from === 'home';
   const [serverSong, setServerSong] = useState<SongDetailData | null>(null);
+  const [failed, setFailed] = useState(false);
   const [serverList, setServerList] = useState<Song[]>([]);
   // 곡을 바꾸면(주소 변경) 재생 상태가 초기화되도록 곡 번호를 같이 기억
   const [playingFor, setPlayingFor] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export default function SongDetail() {
         if (!cancelled) setServerSong(s);
       })
       .catch(() => {
-        // 서버에 없거나 연결이 안 되면 기본 곡 정보로 화면을 그대로 보여줌
+        if (!cancelled) setFailed(true);
       });
     // "03 / 20" 표시용 전체 곡 목록 (실패해도 상세는 그대로 보여줌)
     getSongs()
@@ -54,29 +55,21 @@ export default function SongDetail() {
     };
   }, [songId]);
 
-  const list = serverList.length > 0 ? serverList : FALLBACK_SONGS;
-  const fallbackSong = FALLBACK_SONGS.find((s) => String(s.id) === songId);
-  // 서버에서 받은 곡이 지금 주소의 곡과 같을 때만 사용 (이전 곡 정보가 잠깐 남는 것 방지)
-  const matched = serverSong && String(serverSong.id) === songId ? serverSong : null;
-  // 서버에 멤버가 아직 없으면 기본 멤버 표를 사용, 장르는 전 곡 J-Rock
-  const baseSong = matched ?? (fallbackSong ? { ...fallbackSong, members: [] } : null);
-  const song: SongDetailData | null = baseSong
-    ? {
-        ...baseSong,
-        genre: SONG_GENRE,
-        members: baseSong.members.length > 0 ? baseSong.members : fallbackMembers(baseSong.id),
-      }
-    : null;
-  const error = song ? null : 'notfound';
+  const list = serverList;
+  // 서버에서 받은 곡이 지금 주소의 곡과 같을 때만 사용 (이전 곡 정보가 잠깐 남는 것 방지). 장르는 전 곡 J-Rock
+  const song: SongDetailData | null =
+    serverSong && String(serverSong.id) === songId ? { ...serverSong, genre: SONG_GENRE } : null;
+  const cover = song ? albumImage(song) : null;
+  const error = song ? null : failed ? 'notfound' : 'loading';
   const idx = song ? list.findIndex((s) => s.id === song.id) : -1;
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[430px] bg-[#0b0a0e] pb-9 text-white">
       {/* 상단: 팀 사진을 흐리게 깐 헤더 */}
       <div className="relative h-[186px] overflow-hidden">
-        {song?.teamProfileImageUrl && (
+        {cover && (
           <img
-            src={song.teamProfileImageUrl}
+            src={cover}
             alt=""
             className="absolute -inset-[30px] h-[calc(100%+60px)] w-[calc(100%+60px)] max-w-none object-cover blur-[22px] brightness-50"
           />
@@ -95,7 +88,7 @@ export default function SongDetail() {
         {song && (
           <div className="relative flex items-center gap-4 px-6 pt-4">
             <FallbackImage
-              src={song.teamProfileImageUrl}
+              src={cover}
               alt="팀 사진"
               placeholder="앨범 커버"
               className="h-[92px] w-[92px] flex-none rounded-xl shadow-[0_10px_30px_rgba(0,0,0,.5)]"
@@ -119,7 +112,9 @@ export default function SongDetail() {
       </div>
 
       {error || !song ? (
-        <p className="px-6 pt-10 text-center text-sm text-white/64">존재하지 않는 곡이에요.</p>
+        <p className="px-6 pt-10 text-center text-sm text-white/64">
+          {error === 'loading' ? '불러오는 중…' : '존재하지 않는 곡이에요.'}
+        </p>
       ) : (
         <div className="px-5 pt-2.5">
           <p className="mb-3 text-[15px] font-extrabold">이 곡의 멤버</p>
@@ -141,7 +136,7 @@ export default function SongDetail() {
                   <div className="flex flex-col gap-[3px] px-3 pb-3 pt-2.5">
                     <span className="flex items-center gap-1.5">
                       {/* 파트(칩)가 왼쪽, 이름이 오른쪽 — 칩 높이(20px)와 이름 줄 높이를 같게 해서 위아래 가운데를 맞춤 */}
-                      <span className={`inline-flex h-5 flex-none items-center justify-center rounded-[10px] px-2 pb-px text-center text-[10.5px] font-bold leading-none ${partChipClass(m.part)}`}>
+                      <span className={`inline-flex h-5 flex-none items-center justify-center rounded-[10px] px-2 text-center text-[10.5px] font-bold leading-none ${partChipClass(m.part)}`}>
                         {m.part}
                       </span>
                       <b className="text-base font-extrabold leading-5">{m.name}</b>
@@ -151,9 +146,9 @@ export default function SongDetail() {
                         href={`https://www.instagram.com/${m.instagramId.replace(/^@/, '')}/`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11.5px] text-white/70"
+                        className="inline-flex h-4 items-center gap-1 text-[11.5px] leading-none text-white/70"
                       >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <svg className="flex-none translate-y-[1px]" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                           <rect x="3" y="3" width="18" height="18" rx="5" />
                           <circle cx="12" cy="12" r="4.2" />
                         </svg>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getSongs, type Song } from '../api/concert';
-import { FALLBACK_SONGS } from '../lib/concert';
+import { albumImage } from '../lib/concert';
 import { useEdgeBounce } from '../hooks/useEdgeBounce';
 
 // 메뉴 아래에 가로로 나열되는 "팀 스토리" 원형 썸네일 — 곡(팀) 하나당 원 하나.
@@ -31,7 +31,7 @@ export default function StoryCircles() {
         if (!cancelled) setServerSongs([...list].sort((a, b) => a.sortOrder - b.sortOrder));
       })
       .catch(() => {
-        // 서버에 연결이 안 되면 기본 곡 목록으로 원을 그대로 보여줌
+        // 서버에 연결이 안 되면 원을 보여주지 않음
       });
     return () => {
       cancelled = true;
@@ -39,7 +39,7 @@ export default function StoryCircles() {
   }, []);
 
   const onScroll = useEdgeBounce();
-  const songs = serverSongs && serverSongs.length > 0 ? serverSongs : FALLBACK_SONGS;
+  const songs = serverSongs ?? [];
 
   // 이미 공연한 팀(현재 곡보다 앞 순서)은 회색 링, 나머지는 주황 링. 공연 전에는 전부 주황 링
   const currentIdx = songs.findIndex((s) => s.isCurrent);
@@ -59,7 +59,7 @@ export default function StoryCircles() {
 }
 
 function StoryItem({ song, fallback, active }: { song: Song; fallback: string; active: boolean }) {
-  const [src, setSrc] = useState(song.teamProfileImageUrl || fallback);
+  const [src, setSrc] = useState(albumImage(song) || fallback);
   const [failed, setFailed] = useState(false);
 
   return (
