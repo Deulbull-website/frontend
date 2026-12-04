@@ -6,7 +6,6 @@ import {
   ApiError,
   createReservation,
   type PayMethod,
-  type ReservationResponse,
 } from '../api/concert';
 import { CONCERT, PAYMENT, formatPhone, won } from '../lib/concert';
 
@@ -19,7 +18,7 @@ const PAY_METHODS: { value: PayMethod; label: string }[] = [
 
 type Errors = Partial<Record<'name' | 'phone' | 'payMethod' | 'agree', string>>;
 
-// 예매 2단계: STEP 1 예매자 정보 입력 → (서버에 예매 생성) → STEP 2 송금 → 최종 제출 팝업
+// 예매 2단계: STEP 1 예매자 정보 입력 → STEP 2 송금 → 최종 제출(이때 처음으로 서버에 예매가 기록됨) → 완료 팝업
 export default function TicketBook() {
   const navigate = useNavigate();
   const [step, setStep] = useState<1 | 2>(1);
@@ -31,12 +30,11 @@ export default function TicketBook() {
   const [payMethod, setPayMethod] = useState<PayMethod | null>(null);
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
+  // 최종 제출 상태: 서버에 예매를 만드는 요청은 STEP 2의 "최종 제출"에서만 한 번 보냄
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-
-  // 서버에 만들어진 예매 (뒤로 갔다가 같은 내용으로 다시 제출하면 새로 만들지 않고 재사용)
-  const [reservation, setReservation] = useState<{ key: string; data: ReservationResponse } | null>(null);
   const [done, setDone] = useState(false);
+  const sentRef = useRef(false); // 요청이 나간 뒤에는(성공 포함) 연타·재제출로 중복 기록이 생기지 않게 막음
 
   const nameRef = useRef<HTMLInputElement | null>(null);
   const phoneRefs = [useRef<HTMLInputElement | null>(null), useRef<HTMLInputElement | null>(null), useRef<HTMLInputElement | null>(null)];
@@ -69,8 +67,8 @@ export default function TicketBook() {
     return e;
   };
 
-  const handleSubmit = async () => {
-    setServerError(null);
+  // STEP 1 "송금하기": 입력만 확인하고 2단계로 넘어감 (서버에는 아무것도 보내지 않음 → 뒤로 갔다 와도 기록이 쌓이지 않음)
+  const handleSubmit = () => {
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length > 0) {
@@ -81,20 +79,27 @@ export default function TicketBook() {
       else agreeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    setServerError(null);
+    setStep(2);
+  };
 
-    const body = { name: name.trim(), phone: phoneDigits, ticketCount: qty, payMethod: payMethod as PayMethod };
-    const key = JSON.stringify(body);
-    if (reservation && reservation.key === key) {
-      setStep(2);
+  // STEP 2 "최종 제출": 여기서 처음 서버에 예매를 만듦 (한 번만)
+  const finalSubmit = async () => {
+    if (sentRef.current || submitting || done) return;
+    const e = validate();
+    if (Object.keys(e).length > 0) {
+      setStep(1);
+      setErrors(e);
       return;
     }
-
+    sentRef.current = true;
+    setServerError(null);
     setSubmitting(true);
     try {
-      const data = await createReservation(body);
-      setReservation({ key, data });
-      setStep(2);
+      await createReservation({ name: name.trim(), phone: phoneDigits, ticketCount: qty, payMethod: payMethod as PayMethod });
+      setDone(true);
     } catch (err) {
+      sentRef.current = false; // 실패했으면 다시 제출할 수 있게 풀어줌
       if (err instanceof ApiError) {
         if (err.status === 409) setServerError('지금은 온라인 예매 기간이 아니에요. (12.06 오픈 ~ 12.18 마감)');
         else if (err.status === 429) setServerError('요청이 너무 많아요. 잠시 후 다시 시도해 주세요.');
@@ -109,17 +114,19 @@ export default function TicketBook() {
   };
 
   /* ───────── STEP 2 : 송금 ───────── */
-  if (step === 2 && reservation) {
+  if (step === 2) {
     return (
       <Step2
         name={name.trim()}
         phone={phoneDigits}
         qty={qty}
         payMethod={payMethod as PayMethod}
-        data={reservation.data}
+        total={total}
         onBack={() => setStep(1)}
         done={done}
-        onSubmit={() => setDone(true)}
+        submitting={submitting}
+        error={serverError}
+        onSubmit={() => void finalSubmit()}
         onClose={() => navigate('/')}
       />
     );
@@ -326,19 +333,13 @@ export default function TicketBook() {
         <div className="mb-4 rounded-[14px] border border-[#e2564a]/30 bg-[#e2564a]/10 px-4 py-3.5 text-[12.5px] leading-[1.7] text-white/88">
           정보를 정확히 입력했는지 확인해주세요. 다음 화면에서 송금을 완료하면 됩니다.
         </div>
-        {serverError && (
-          <p role="alert" className="mb-3 text-[13px] leading-[1.6] text-[#ff8a7d]">
-            {serverError}
-          </p>
-        )}
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={submitting}
           className="flex h-[58px] w-full items-center justify-center gap-2 rounded-[29px] bg-[#f2efe8] text-base font-extrabold text-[#0b0a0e] disabled:opacity-60"
         >
           <s className="text-[13px] font-medium text-[#0b0a0e]/55">{won(onSiteTotal)}</s>
-          {submitting ? '처리 중…' : `${won(total)} 송금하기`}
+          {`${won(total)} 송금하기`}
         </button>
       </div>
     </div>
@@ -352,9 +353,11 @@ function Step2({
   phone,
   qty,
   payMethod,
-  data,
+  total,
   onBack,
   done,
+  submitting,
+  error,
   onSubmit,
   onClose,
 }: {
@@ -362,9 +365,11 @@ function Step2({
   phone: string;
   qty: number;
   payMethod: PayMethod;
-  data: ReservationResponse;
+  total: number;
   onBack: () => void;
   done: boolean;
+  submitting: boolean;
+  error: string | null;
   onSubmit: () => void;
   onClose: () => void;
 }) {
@@ -424,7 +429,7 @@ function Step2({
         <span className="text-[13px] text-white/64">STEP 2 · 송금</span>
         <h1 className="mb-1 mt-1.5 flex items-center gap-2.5 text-[26px] font-black">{payTitle}</h1>
         <p className="mb-5 text-sm text-white/64">
-          {name}님 · 티켓 {qty}매 · <b className="text-white">{won(data.totalPrice)}</b>
+          {name}님 · 티켓 {qty}매 · <b className="text-white">{won(total)}</b>
         </p>
 
         {isAccount ? (
@@ -460,7 +465,7 @@ function Step2({
                 payMethod === '카카오페이' ? 'bg-[#FEE500] text-[#191919]' : 'bg-[#03c75a] text-[#04140a]'
               }`}
             >
-              {payMethod}로 {won(data.totalPrice)} 송금하기
+              {payMethod}로 {won(total)} 송금하기
             </a>
             <p className="mt-1.5 text-xs leading-[1.6] text-white/58">
               송금 화면으로 넘어가지 않으면 버튼을 다시 눌러주세요.
@@ -504,12 +509,18 @@ function Step2({
       )}
 
       <div className="fixed inset-x-0 bottom-[34px] z-30 mx-auto w-full max-w-[430px] px-5">
+        {error && (
+          <p role="alert" className="mb-2 rounded-xl bg-[#0b0a0e]/90 px-3 py-2 text-center text-[13px] leading-[1.6] text-[#ff8a7d]">
+            {error}
+          </p>
+        )}
         <button
           type="button"
           onClick={onSubmit}
-          className="flex h-[54px] w-full items-center justify-center rounded-[27px] bg-[#f2efe8] text-base font-extrabold text-[#0b0a0e]"
+          disabled={submitting || done}
+          className="flex h-[54px] w-full items-center justify-center rounded-[27px] bg-[#f2efe8] text-base font-extrabold text-[#0b0a0e] disabled:opacity-60"
         >
-          최종 제출
+          {submitting ? '제출 중…' : '최종 제출'}
         </button>
       </div>
 
