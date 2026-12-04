@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, type Song } from '../api/concert';
-import { getPerformanceSongs, moveCurrentSong, type SongDirection } from '../api/management';
+import { clearCurrentSong, getPerformanceSongs, moveCurrentSong, type SongDirection } from '../api/management';
 import { AdminHeader, AdminIcon, AdminShell } from '../components/AdminShell';
 
 export default function AdminSetlist({ onBack, onSessionExpired }: {
@@ -40,6 +40,26 @@ export default function AdminSetlist({ onBack, onSessionExpired }: {
         onSessionExpired();
       } else {
         setError(err instanceof Error ? err.message : '곡을 변경하지 못했어요.');
+      }
+    } finally {
+      moving.current = false;
+      setPending(false);
+    }
+  }
+
+  async function reset() {
+    if (moving.current || !window.confirm('공연 시작 전 상태로 되돌릴까요? 관객 SETLIST의 현재 곡 표시가 사라져요.')) return;
+    moving.current = true;
+    setPending(true);
+    setError('');
+    try {
+      const result = await clearCurrentSong();
+      setSongs([...result].sort((a, b) => a.sortOrder - b.sortOrder));
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        onSessionExpired();
+      } else {
+        setError(err instanceof Error ? err.message : '초기화하지 못했어요.');
       }
     } finally {
       moving.current = false;
@@ -88,6 +108,16 @@ export default function AdminSetlist({ onBack, onSessionExpired }: {
             <SongButton direction="next" title={current ? '다음 곡' : '첫 곡 시작'} song={next} disabled={pending || Boolean(error)} onClick={move} />
           </div>
           {pending && <p role="status" className="mt-3 text-sm text-white/70">현재 곡을 변경하는 중…</p>}
+          {current && (
+            <button
+              type="button"
+              onClick={() => void reset()}
+              disabled={pending}
+              className="mt-3 w-full rounded-[14px] border border-white/15 py-2.5 text-[13px] font-bold text-white/70 disabled:opacity-40"
+            >
+              공연 시작 전으로 초기화
+            </button>
+          )}
           <h2 className="mb-2 mt-6 px-1 text-[13px] font-extrabold text-white/75">다음 순서</h2>
           {upcoming.length ? (
             <ol className="divide-y divide-white/10">

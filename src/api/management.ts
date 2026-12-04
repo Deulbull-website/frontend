@@ -52,6 +52,11 @@ export function moveCurrentSong(direction: SongDirection) {
   return authenticated<Song>('/api/admin/songs/current', jsonBody('PATCH', { direction }));
 }
 
+// 현재 곡 표시를 모두 지워 "공연 시작 전" 상태로 되돌림
+export function clearCurrentSong() {
+  return authenticated<Song[]>('/api/admin/songs/current', { method: 'DELETE' });
+}
+
 export function login(role: Role, password: string) {
   return authenticated<AuthResponse>('/api/auth/login', jsonBody('POST', { role, password }));
 }
