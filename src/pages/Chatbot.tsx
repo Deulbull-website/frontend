@@ -15,6 +15,9 @@ const QUICK_QUESTIONS = [
   '공연장 화장실이 어디있나요?',
   '공연 주의사항이 있나요?',
 ];
+// 이름을 넣어야 하는 예시 질문 — 누르면 바로 보내지 않고, 입력창에 "는 어떤 곡을 공연하나요?"만 채워서 앞에 이름을 쓰게 함
+const NAME_QUESTION = '00이는 어떤 곡을 공연하나요?';
+const NAME_QUESTION_FILL = '는 어떤 곡을 공연하나요?';
 const CHIP_QUESTIONS = QUICK_QUESTIONS.slice(2, 3).concat(QUICK_QUESTIONS.slice(4));
 const MAX_LEN = 200;
 
@@ -24,6 +27,7 @@ interface Msg {
   text: string;
   time: string;
   images?: { url: string; alt: string }[];
+  links?: { label: string; path: string }[];
   inquiry?: boolean; // 1:1 문의 안내 답변이면 카카오톡 카드도 같이 보여줌
 }
 
@@ -56,6 +60,7 @@ export default function Chatbot() {
   const [waiting, setWaiting] = useState(false);
   const idRef = useRef(0);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const started = msgs.length > 0;
 
   useEffect(() => {
@@ -73,7 +78,7 @@ export default function Chatbot() {
       const r = await askChatbot(q);
       setMsgs((m) => [
         ...m,
-        { id: ++idRef.current, from: 'bot', text: r.answer, time: nowLabel(), images: r.images, inquiry: r.answerType === 'INQUIRY' },
+        { id: ++idRef.current, from: 'bot', text: r.answer, time: nowLabel(), images: r.images, links: r.links, inquiry: r.answerType === 'INQUIRY' },
       ]);
     } catch (e) {
       // 서버가 알려준 이유(message)를 그대로 보여줌 (예: 너무 빨리 보냈어요 / 오늘 한도를 모두 사용했어요)
@@ -82,6 +87,19 @@ export default function Chatbot() {
     } finally {
       setWaiting(false);
     }
+  };
+
+  // 빠른 질문 버튼: 이름 예시 질문은 입력창에 채워 두고 커서를 맨 앞에 놓음(이름을 직접 쓰도록), 나머지는 바로 전송
+  const pickQuick = (q: string) => {
+    if (q !== NAME_QUESTION) {
+      void send(q);
+      return;
+    }
+    setText(NAME_QUESTION_FILL);
+    window.setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(0, 0);
+    }, 0);
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -124,7 +142,7 @@ export default function Chatbot() {
                 <button
                   key={q}
                   type="button"
-                  onClick={() => void send(q)}
+                  onClick={() => pickQuick(q)}
                   className="flex min-h-14 items-center rounded-[14px] border border-white/10 bg-[#16151b] px-3.5 py-2.5 text-left text-[13px] font-semibold leading-[1.45]"
                 >
                   {q}
@@ -152,6 +170,13 @@ export default function Chatbot() {
                 {m.images?.map((img) => (
                   <img key={img.url} src={img.url} alt={img.alt} loading="lazy" className="w-full rounded-xl border border-white/8 bg-[#0b0a0e]" />
                 ))}
+                {m.links && m.links.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    {m.links.map((l) => (
+                      <TeamLinkButton key={l.path} label={l.label} path={l.path} />
+                    ))}
+                  </div>
+                )}
                 {m.inquiry && <KakaoCard text="예매 변경·환불은" />}
               </div>
             </BotBubble>
@@ -189,6 +214,7 @@ export default function Chatbot() {
         )}
         <form onSubmit={onSubmit} className="flex items-center gap-2">
           <input
+            ref={inputRef}
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={MAX_LEN}
@@ -228,6 +254,23 @@ function BotBubble({ children, time }: { children: React.ReactNode; time: string
         <span className="flex-none self-end text-[10.5px] text-white/50">{time}</span>
       </div>
     </div>
+  );
+}
+
+function TeamLinkButton({ label, path }: { label: string; path: string }) {
+  return (
+    <Link
+      to={path}
+      className="flex items-center gap-2.5 rounded-[12px] border border-white/12 bg-white/6 px-3 py-2.5 active:bg-white/12"
+    >
+      <span className="min-w-0 flex-1">
+        <b className="block truncate text-[13px] font-extrabold text-white">{label}</b>
+        <span className="text-[11.5px] text-white/60">팀 정보 보기</span>
+      </span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.6)" strokeWidth="2" aria-hidden="true">
+        <path d="m9 5 7 7-7 7" />
+      </svg>
+    </Link>
   );
 }
 

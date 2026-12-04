@@ -168,6 +168,7 @@ export interface ChatbotResponse {
   answer: string;
   answerType: 'DB' | 'INFO' | 'INQUIRY' | 'CLARIFY';
   images?: { url: string; alt: string }[]; // 공연장 배치도 등 (없으면 필드 자체가 없음)
+  links?: { label: string; path: string }[]; // 출연자·곡 질문일 때 팀 상세로 가는 사이트 안 경로
 }
 
 export function askChatbot(message: string) {
