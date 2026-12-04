@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ApiError } from '../api/concert';
+import { ApiError, type PayMethod } from '../api/concert';
 import {
   cancelReservation, getReservations, getSession, getTeamLinks, getTicketMessageLogs, login, setEnteredCount, setPaymentStatus, updateReservation,
   type AdminReservation, type ReservationEdit, type TeamLink,
@@ -214,6 +214,8 @@ function isSessionError(err: unknown) {
 
 type TrackWrite = <T>(write: () => Promise<T>) => Promise<T>;
 
+const PAYMENT_FILTERS: readonly ('전체' | PayMethod)[] = ['전체', '네이버페이', '카카오페이', '계좌이체'];
+
 function Reservations({ onBack, onSessionExpired, trackWrite, waitingForSave, onPaymentSaved, onReservationSaved }: {
   onBack: () => void;
   onSessionExpired: () => void;
@@ -231,7 +233,13 @@ function Reservations({ onBack, onSessionExpired, trackWrite, waitingForSave, on
   const [notice, setNotice] = useState('');
   const [updatingPayment, setUpdatingPayment] = useState<number | null>(null);
   const [view, setView] = useState<'info' | 'entry'>('info');
+  const [paymentMethod, setPaymentMethod] = useState<'전체' | PayMethod>('전체');
+  const [pendingOnly, setPendingOnly] = useState(false);
   const newestFirst = items ? [...items].reverse() : [];
+  const visibleItems = view === 'info' ? newestFirst.filter((item) =>
+    (paymentMethod === '전체' || item.payMethod === paymentMethod) &&
+    (!pendingOnly || item.status === '입금대기'),
+  ) : newestFirst;
   const total = items?.reduce((sum, item) => sum + item.ticketCount, 0);
   const paid = items?.reduce((sum, item) => sum + (item.status === '입금확인' ? item.ticketCount : 0), 0);
   const entered = items?.reduce((sum, item) => sum + item.enteredCount, 0);
@@ -283,7 +291,12 @@ function Reservations({ onBack, onSessionExpired, trackWrite, waitingForSave, on
 
   return (
     <>
-      <AdminHeader title="예매 관리" detail={detail} onBack={onBack} onRefresh={refresh} />
+      <AdminHeader title="예매 관리" detail={detail} onBack={onBack} onRefresh={refresh} beforeRefresh={view === 'info' && (
+        <button type="button" aria-pressed={pendingOnly} onClick={() => setPendingOnly((current) => !current)}
+          className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-[#dedbd3] bg-white px-2 text-[11px] font-bold text-[#504d4a] aria-pressed:border-[#17161a] aria-pressed:bg-[#17161a] aria-pressed:text-white">
+          입금대기만
+        </button>
+      )} />
       <form className="admin-field mb-3 flex items-center !p-0" onSubmit={(event) => {
         event.preventDefault();
         setQuery(search.trim());
@@ -301,12 +314,22 @@ function Reservations({ onBack, onSessionExpired, trackWrite, waitingForSave, on
         <button type="button" aria-pressed={view === 'info'} onClick={() => setView('info')}>예매 정보</button>
         <button type="button" aria-pressed={view === 'entry'} onClick={() => setView('entry')}>문자 · 입장</button>
       </div>
+      {view === 'info' && (
+        <div role="group" aria-label="결제수단 필터" className="mb-3 flex flex-wrap gap-1.5">
+          {PAYMENT_FILTERS.map((method) => (
+            <button key={method} type="button" aria-pressed={paymentMethod === method} onClick={() => setPaymentMethod(method)}
+              className="min-h-8 rounded-full border border-[#dedbd3] bg-white px-2.5 text-xs font-bold text-[#504d4a] aria-pressed:border-[#17161a] aria-pressed:bg-[#17161a] aria-pressed:text-white">
+              {method}
+            </button>
+          ))}
+        </div>
+      )}
       {notice && <p role="status" className="mb-3">{notice}</p>}
       {error ? (
         <div role="alert" className="admin-error space-y-2"><p>{error}</p><button className="admin-button" onClick={refresh}>다시 불러오기</button></div>
       ) : items === null ? (
         <p role="status">예매를 불러오는 중…</p>
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <p>검색 조건에 맞는 예매가 없어요.</p>
       ) : view === 'info' ? (
         <div className="admin-card overflow-x-auto">
@@ -314,11 +337,14 @@ function Reservations({ onBack, onSessionExpired, trackWrite, waitingForSave, on
                 <colgroup><col className="w-[37px]" /><col /><col className="w-[91px]" /><col className="w-[27px]" /><col className="w-[47px]" /><col className="w-[72px]" /></colgroup>
                 <thead><tr><th>입금</th><th>이름</th><th>전화번호</th><th className="text-center">인원</th><th>예매 시각</th><th className="text-right">관리</th></tr></thead>
                 <tbody>
-                  {newestFirst.map((item) => (
+                  {visibleItems.map((item) => (
                     <tr key={item.id}>
                       <td><input type="checkbox" checked={item.status === '입금확인'} aria-label={`${item.name} 입금 확인`}
                         disabled={updatingPayment !== null} onChange={() => void togglePayment(item)} className="!w-auto accent-[#1f7a45]" /></td>
-                      <td className="wrap-anywhere font-bold">{item.name}</td>
+                      <td className="wrap-anywhere">
+                        <span className="block font-bold">{item.name}</span>
+                        {item.payMethod && <span className="mt-0.5 block text-[11px] text-[#5b5960]">{item.payMethod}</span>}
+                      </td>
                       <td className="whitespace-nowrap">{formatPhone(item.phone)}</td>
                       <td className="text-center">{item.ticketCount}</td>
                       <td className="whitespace-pre-line text-[#5b5960]">{formatAdminTimestamp(item.createdAt, '\n')}</td>
@@ -335,7 +361,7 @@ function Reservations({ onBack, onSessionExpired, trackWrite, waitingForSave, on
                 </tbody>
           </table>
         </div>
-      ) : <ReservationEntryTable key={revision} items={newestFirst} onSessionExpired={onSessionExpired} />}
+      ) : <ReservationEntryTable key={revision} items={visibleItems} onSessionExpired={onSessionExpired} />}
       {editor && <ReservationEditor key={editor.item.id} item={editor.item} deleteOnly={editor.deleting}
         onClose={() => setEditor(null)} onSessionExpired={onSessionExpired}
         trackWrite={trackWrite} onReservationSaved={onReservationSaved}

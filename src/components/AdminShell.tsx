@@ -34,11 +34,12 @@ export function AdminShell({ dark = false, children, pageClassName = '' }: { dar
   );
 }
 
-export function AdminHeader({ title, detail, onBack, onRefresh }: {
+export function AdminHeader({ title, detail, onBack, onRefresh, beforeRefresh }: {
   title: string;
   detail?: string;
   onBack: () => void;
   onRefresh?: () => void;
+  beforeRefresh?: ReactNode;
 }) {
   return (
     <header className="mb-4 flex items-start gap-2 px-1">
@@ -47,7 +48,8 @@ export function AdminHeader({ title, detail, onBack, onRefresh }: {
         <h1 className="text-[21px] font-black">{title}</h1>
         {detail && <p className="admin-muted mt-0.5">{detail}</p>}
       </div>
-      {onRefresh && <button type="button" className="admin-icon-button w-8" aria-label="새로고침" onClick={onRefresh}><AdminIcon name="refresh" size={16} /></button>}
+      {beforeRefresh}
+      {onRefresh && <button type="button" className="admin-icon-button w-8 shrink-0" aria-label="새로고침" onClick={onRefresh}><AdminIcon name="refresh" size={16} /></button>}
     </header>
   );
 }
