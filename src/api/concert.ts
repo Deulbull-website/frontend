@@ -119,49 +119,6 @@ export function getSong(songId: number | string) {
 }
 
 
-/* ───────── 스태프 (로그인 쿠키 필요: 모든 호출에 credentials: 'include') ───────── */
-
-const WITH_COOKIE: RequestInit = { credentials: 'include' };
-
-export function staffLogin(password: string) {
-  return request<{ role: string }>('/api/auth/login', {
-    ...WITH_COOKIE,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role: '스태프', password }),
-  });
-}
-
-export interface StaffTicketResponse {
-  canEnter: boolean;
-  reason?: 'NOT_FOUND' | 'NOT_PAID' | 'ALL_ENTERED';
-  name?: string;
-  ticketCount?: number;
-  enteredCount?: number;
-  remaining?: number;
-  payMethod?: string;
-  totalPrice?: number;
-  status?: string;
-  entries?: { count: number; enteredAt: string }[];
-}
-
-export function getStaffTicket(ticketToken: string) {
-  return request<StaffTicketResponse>(`/api/staff/tickets/${encodeURIComponent(ticketToken)}`, WITH_COOKIE);
-}
-
-export function enterStaffTicket(ticketToken: string, count: number) {
-  return request<{ enteredCount: number; remaining: number }>(
-    `/api/staff/tickets/${encodeURIComponent(ticketToken)}/entries`,
-    {
-      ...WITH_COOKIE,
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ count }),
-    },
-  );
-}
-
-
 /* ───────── 챗봇 ───────── */
 
 export interface ChatbotResponse {

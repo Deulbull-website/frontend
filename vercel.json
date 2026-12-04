@@ -1,3 +1,24 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/management.html"
+    },
+    {
+      "source": "/admin/(.*)",
+      "destination": "/management.html"
+    },
+    {
+      "source": "/team-edit/(.*)",
+      "destination": "/management.html"
+    },
+    {
+      "source": "/staff/tickets/(.*)",
+      "destination": "/management.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

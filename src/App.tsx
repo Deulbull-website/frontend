@@ -14,8 +14,6 @@ import Setlist from './pages/Setlist';
 import SongDetail from './pages/SongDetail';
 import Nav from './components/Nav';
 import Chatbot from './pages/Chatbot';
-import StaffLogin from './pages/StaffLogin';
-import StaffTicket from './pages/StaffTicket';
 import { heroHeight, scrollToAbout } from './lib/scroll';
 
 // 메뉴 이동(Link) 시 이전 페이지에서 스크롤했던 위치가 그대로 남아있지 않도록,
@@ -135,8 +133,6 @@ function AppRoutes({ location }: { location?: Location }) {
         <Route path="/ticket/book" element={<TicketBook />} />
         <Route path="/t/:ticketToken" element={<MobileTicket />} />
         <Route path="/chatbot" element={<Chatbot />} />
-        <Route path="/staff/login" element={<StaffLogin />} />
-        <Route path="/staff/tickets/:ticketToken" element={<StaffTicket />} />
         {/* 공연 버전 — SETLIST: 타임테이블 → 곡 상세(멤버 소개) */}
         <Route path="/setlist" element={<Setlist />} />
         <Route path="/setlist/:songId" element={<SongDetail />} />
