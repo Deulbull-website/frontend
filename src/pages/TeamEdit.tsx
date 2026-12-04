@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { getPerformanceSongs, getTeam, getTeamImageSrc, updateTeam, uploadTeamImage, type TeamEdit as TeamData } from '../api/management';
 import FallbackImage from '../components/FallbackImage';
 import { AdminIcon, AdminShell } from '../components/AdminShell';
+import { albumImage } from '../lib/concert';
 import TeamPhotoCrop from './TeamPhotoCrop';
 
 type PhotoTarget = { kind: 'team' } | { kind: 'member'; memberId: number };
@@ -376,17 +377,17 @@ function TeamPreview({ team, songOrder, saved, onEdit }: {
   onEdit: (button: HTMLButtonElement) => void;
 }) {
   const songIndex = songOrder.indexOf(team.songId);
-  const teamImageSrc = getTeamImageSrc(team.profileImageUrl);
+  const cover = albumImage(team);
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#0b0a0e] pb-9 text-white">
       <header className="relative isolate overflow-hidden px-6 pb-7 pt-10">
-        {teamImageSrc && (
-          <img src={teamImageSrc} alt="" className="absolute -inset-5 -z-20 h-[calc(100%+40px)] w-[calc(100%+40px)] max-w-none object-cover blur-[22px] brightness-50" />
+        {cover && (
+          <img src={cover} alt="" className="absolute -inset-5 -z-20 h-[calc(100%+40px)] w-[calc(100%+40px)] max-w-none object-cover blur-[22px] brightness-50" />
         )}
         <div className="absolute inset-0 -z-10 bg-linear-to-b from-[#0b0a0e]/10 to-[#0b0a0e]" />
         <div className="flex items-center gap-4">
-          <FallbackImage src={teamImageSrc} alt="팀 사진" placeholder="앨범 커버"
+          <FallbackImage src={cover} alt="앨범 커버" placeholder="앨범 커버"
             className="h-[92px] w-[92px] flex-none rounded-xl shadow-[0_10px_30px_rgba(0,0,0,.5)]" />
           <div className="min-w-0">
             {songIndex >= 0 && <p className="text-xs text-white/65">{String(songIndex + 1).padStart(2, '0')} / {songOrder.length}</p>}

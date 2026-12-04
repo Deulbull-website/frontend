@@ -1,4 +1,4 @@
-import { ApiError, type Song, type SongMember } from './concert';
+import { ApiError, resolveTeamImageUrl, type Song, type SongMember } from './concert';
 
 const API_BASE = (import.meta.env.VITE_MANAGEMENT_API_BASE_URL || (import.meta.env.DEV ? '' : 'https://api.deulbull.store')).replace(/\/+$/, '');
 let reservationReadSequence = 0;
@@ -226,8 +226,5 @@ export function uploadTeamImage(token: string, file: File) {
 }
 
 export function getTeamImageSrc(imageUrl?: string | null) {
-  if (!imageUrl) return undefined;
-  const uploadedImage = imageUrl.match(/^(?:https?:\/\/[^/]+)?(\/api\/team-images\/\d+\/[a-f0-9-]{36}\.(?:jpg|png|webp))$/);
-  // Load uploaded files from the API hosting this edit session, even if the stored URL names another host.
-  return uploadedImage ? `${API_BASE}${uploadedImage[1]}` : imageUrl;
+  return resolveTeamImageUrl(imageUrl, API_BASE);
 }

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import Nav from '../components/Nav';
 import FallbackImage from '../components/FallbackImage';
-import { getSongs, type Song } from '../api/concert';
-import { CONCERT, PLAYLIST_URL, SONG_YOUTUBE_URL, albumImage, ddayLabel, useNow } from '../lib/concert';
+import { getSong, getSongs, type Song } from '../api/concert';
+import { CONCERT, PLAYLIST_URL, albumImage, ddayLabel, useNow, youtubeVideoId } from '../lib/concert';
 
 const POLL_MS = 5000; // 공연 중 곡 진행을 5초마다 다시 확인
 
@@ -165,7 +165,6 @@ function Cover({ song, size, radius = 'rounded-lg' }: { song: Song; size: number
   );
 }
 
-// 원곡 듣기 — 모든 곡이 같은 유튜브 영상(SONG_YOUTUBE_URL)으로 연결
 function PlayLink({
   song,
   variant,
@@ -179,18 +178,40 @@ function PlayLink({
 }) {
   const circle = variant === 'ember' ? '#e2564a' : variant === 'solid' ? '#fff' : 'rgba(255,255,255,.14)';
   const arrow = variant === 'solid' ? '#0b0a0e' : '#fff';
+  const detailUrl = `/setlist/${song.id}#original-song`;
+
+  async function openVideo(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+
+    // 브라우저가 팝업을 막지 않도록 클릭 이벤트 안에서 먼저 탭을 연다.
+    const tab = window.open('about:blank', '_blank');
+    if (tab) tab.opener = null;
+
+    let destination = detailUrl;
+    try {
+      const detail = await getSong(song.id);
+      const id = youtubeVideoId(detail.youtubeUrl);
+      if (id) destination = `https://www.youtube.com/watch?v=${id}`;
+    } catch {
+      // 영상 주소를 읽지 못하면 해당 곡의 원곡 듣기 구역으로 이동한다.
+    }
+
+    if (tab && !tab.closed) tab.location.replace(destination);
+    else if (!tab) window.location.assign(destination);
+  }
+
   return (
-    <a
-      href={SONG_YOUTUBE_URL}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={`${song.title} 재생`}
+    <Link
+      to={detailUrl}
+      onClick={openVideo}
+      aria-label={`${song.title} 원곡 듣기`}
       className={`relative z-10 grid place-items-center rounded-full transition-transform hover:scale-110 active:scale-90 ${className}`}
     >
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="11" fill={circle} />
         <path d="M10 8v8l6-4Z" fill={arrow} />
       </svg>
-    </a>
+    </Link>
   );
 }

@@ -91,10 +91,6 @@ export function useNow(intervalMs = 60000) {
   return now;
 }
 
-// 팀 정보 장르는 전 곡 J-Rock으로 표시 (서버 장르 값은 쓰지 않음)
-export const SONG_GENRE = 'J-Rock';
-
-// 곡 목록·팀 명단은 서버(DB)에서 받아옴. 서버가 사진 주소를 안 주면 곡 제목으로 앨범 사진을 찾아 대신 보여줌
 // (파일은 public/images/album/ — 곡 제목 → 파일 번호)
 const ALBUM_IMAGE: Record<string, string> = {
   'Pray': '01', '"RBF"': '02', 'S.A.D': '03', 'Broken Wedding': '04', '크리스마스 송': '05', 'Lilac': '06',
@@ -103,17 +99,32 @@ const ALBUM_IMAGE: Record<string, string> = {
   'Lonely Night': '17', 'cherry flavoured love inside your heart': '18', '맛있는 술': '19', '나쁜아이': '20',
   'Feathers': '21', 'Pretender': '22',
 };
-export function albumImage(song: { title: string; teamProfileImageUrl?: string | null }) {
-  if (song.teamProfileImageUrl) return song.teamProfileImageUrl;
+export function albumImage(song: { title: string }) {
   const n = ALBUM_IMAGE[song.title];
   return n ? `/images/album/${n}.jpg` : null;
 }
 
-// 곡 재생(원곡 듣기) 링크 — 모든 곡이 같은 영상으로 연결됨 (곡마다 다르게 하려면 API에 링크 필드가 필요)
-export const SONG_YOUTUBE_URL = 'https://youtu.be/q6rj0VSGHwg?si=X_WKRE2tAe7kSmBS';
-// 팀 상세 화면에서 바로 재생하는 영상의 유튜브 ID (위 링크의 영상과 같음)
-export const YOUTUBE_VIDEO_ID = 'q6rj0VSGHwg';
-// 셋리스트 "전체 재생" 유튜브 재생목록
+export function youtubeVideoId(value?: string | null) {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+
+    const [, section, pathId] = url.pathname.split('/');
+    let id: string | null | undefined;
+    if (url.hostname === 'youtu.be') {
+      id = section;
+    } else if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com'].includes(url.hostname)) {
+      id = section === 'watch' ? url.searchParams.get('v') : undefined;
+      if (['embed', 'shorts', 'live'].includes(section)) id = pathId;
+    }
+    return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 // QR에 담는 스태프 입장 처리 화면 주소 (뒤에 /{티켓 토큰}). 스태프가 폰 카메라로 찍으면 바로 열림
 export const STAFF_QR_BASE = 'https://deulbull.store/staff/tickets';
 
