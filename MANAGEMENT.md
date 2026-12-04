@@ -9,7 +9,8 @@ npm.cmd exec -- vite --config vite.management.config.ts
 터미널에 표시된 주소의 `/admin`으로 접속하세요. 개발 서버는
 `/api` 요청을 기본적으로 8080 포트의 백엔드에 전달합니다.
 팀 수정 링크를 복사하거나 열면 현재 로컬 프론트 주소를 사용합니다.
-관리자 메뉴는 `/admin/reservations`, `/admin/sms`, `/admin/teams`로 열립니다.
+관리자 메뉴는 `/admin/reservations`, `/admin/sms`, `/admin/teams`, `/admin/setlist`로 열립니다.
+곡 넘기기 화면은 백엔드 `main`의 현재 곡 변경 API가 실행 중이어야 사용할 수 있습니다.
 
 스태프 입장 확인은 같은 개발 서버의 `/staff/tickets/{ticketToken}`에서 열립니다.
 테스트 티켓 문자 링크가 `/t/{ticketToken}`이면 그 토큰을 그대로 사용하세요.

@@ -7,9 +7,10 @@ import {
 } from '../api/management';
 import { AdminHeader, AdminIcon, AdminLogin, AdminSheet, AdminShell } from '../components/AdminShell';
 import { CONCERT, formatPhone, won } from '../lib/concert';
+import AdminSetlist from './AdminSetlist';
 import AdminSms from './AdminSms';
 
-type AdminSection = 'reservations' | 'sms' | 'teams';
+type AdminSection = 'reservations' | 'sms' | 'teams' | 'setlist';
 
 export default function AdminConcert() {
   const [access, setAccess] = useState<'loading' | 'signed-out' | 'signed-in'>('loading');
@@ -92,6 +93,7 @@ function AdminDashboard({ onSessionExpired }: { onSessionExpired: () => void }) 
     waitingForSave={pendingWrites > 0} items={homeReservations} onLoad={setHomeReservations} />;
   if (section === 'sms') return <AdminSms onBack={goHome} onSessionExpired={onSessionExpired}
     waitingForSave={pendingWrites > 0} trackWrite={trackWrite} onSmsProcessed={invalidateHome} />;
+  if (section === 'setlist') return <AdminSetlist onBack={goHome} onSessionExpired={onSessionExpired} />;
   if (section !== 'reservations' && section !== 'teams') return <Navigate to="/admin" replace />;
   return (
     <AdminShell>
@@ -175,6 +177,10 @@ function AdminHome({ onOpen, onSessionExpired, waitingForSave, items, onLoad }: 
         <div className="admin-card divide-y divide-[#f1eee8]">
           <HomeMenu icon="ticket" title="예매 관리" description="조회 · 입금 확인 · 수정 · 삭제" onClick={() => onOpen('reservations')} />
           <HomeMenu icon="message" title="문자 관리" description="예매 확인 문자 · CoolSMS" onClick={() => onOpen('sms')} />
+        </div>
+        <h2 className="mb-2.5 mt-[22px] text-[13px] font-extrabold text-[#5b5960]">공연 당일</h2>
+        <div className="admin-card">
+          <HomeMenu icon="next" title="곡 넘기기" description="공연 진행 곡 변경" onClick={() => onOpen('setlist')} />
         </div>
         <button type="button" className="mt-5 px-1 text-[13px] font-bold text-[#5b5960] underline" onClick={() => onOpen('teams')}>팀 수정 링크</button>
       </div>

@@ -46,6 +46,12 @@ export function getPerformanceSongs(signal?: AbortSignal) {
   return request<Song[]>('/api/songs', { cache: 'no-store', signal });
 }
 
+export type SongDirection = 'prev' | 'next';
+
+export function moveCurrentSong(direction: SongDirection) {
+  return authenticated<Song>('/api/admin/songs/current', jsonBody('PATCH', { direction }));
+}
+
 export function login(role: Role, password: string) {
   return authenticated<AuthResponse>('/api/auth/login', jsonBody('POST', { role, password }));
 }
