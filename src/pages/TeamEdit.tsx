@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import type { Song } from '../api/concert';
 import { getPerformanceSongs, getTeam, getTeamImageSrc, updateTeam, uploadTeamImage, type TeamEdit as TeamData } from '../api/management';
 import FallbackImage from '../components/FallbackImage';
 import { AdminIcon, AdminShell } from '../components/AdminShell';
+import StoryThumbnail from '../components/StoryThumbnail';
 import { albumImage } from '../lib/concert';
 import TeamPhotoCrop from './TeamPhotoCrop';
 
@@ -62,7 +64,7 @@ function TeamEditor({ token }: { token: string }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
-  const [songOrder, setSongOrder] = useState<number[]>([]);
+  const [songs, setSongs] = useState<Song[]>([]);
   const [photo, setPhoto] = useState<PhotoSelection | null>(null);
   const backLocked = useRef(false);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -160,7 +162,7 @@ function TeamEditor({ token }: { token: string }) {
     const controller = new AbortController();
     getPerformanceSongs(controller.signal)
       .then((songs) => {
-        if (!controller.signal.aborted) setSongOrder([...songs].sort((a, b) => a.sortOrder - b.sortOrder).map((song) => song.id));
+        if (!controller.signal.aborted) setSongs([...songs].sort((a, b) => a.sortOrder - b.sortOrder));
       })
       .catch(() => {});
     return () => controller.abort();
@@ -297,7 +299,7 @@ function TeamEditor({ token }: { token: string }) {
   return (
     <>
       <div inert={editing}>
-        <TeamPreview team={original} songOrder={songOrder} saved={saved} onEdit={openEditor} />
+        <TeamPreview team={original} songs={songs} saved={saved} onEdit={openEditor} />
       </div>
       {debugPhotos && <pre className="pointer-events-none fixed inset-x-2 bottom-2 z-50 mx-auto max-w-[410px] whitespace-pre-wrap rounded bg-black/90 p-2 text-[11px] text-white">{photoLog.join('\n')}</pre>}
       {editing && (
@@ -370,13 +372,14 @@ function TeamEditor({ token }: { token: string }) {
   );
 }
 
-function TeamPreview({ team, songOrder, saved, onEdit }: {
+function TeamPreview({ team, songs, saved, onEdit }: {
   team: TeamData;
-  songOrder: number[];
+  songs: Song[];
   saved: boolean;
   onEdit: (button: HTMLButtonElement) => void;
 }) {
-  const songIndex = songOrder.indexOf(team.songId);
+  const songIndex = songs.findIndex((song) => song.id === team.songId);
+  const currentIndex = songs.findIndex((song) => song.isCurrent);
   const cover = albumImage(team);
 
   return (
@@ -390,7 +393,7 @@ function TeamPreview({ team, songOrder, saved, onEdit }: {
           <FallbackImage src={cover} alt="앨범 커버" placeholder="앨범 커버"
             className="h-[92px] w-[92px] flex-none rounded-xl shadow-[0_10px_30px_rgba(0,0,0,.5)]" />
           <div className="min-w-0">
-            {songIndex >= 0 && <p className="text-xs text-white/65">{String(songIndex + 1).padStart(2, '0')} / {songOrder.length}</p>}
+            {songIndex >= 0 && <p className="text-xs text-white/65">{String(songIndex + 1).padStart(2, '0')} / {songs.length}</p>}
             <h1 className="mb-1.5 mt-1 break-words text-[28px] font-black leading-[1.15]">{team.title}</h1>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-sm text-white/80">{team.artist}</span>
@@ -407,6 +410,11 @@ function TeamPreview({ team, songOrder, saved, onEdit }: {
             className="min-h-11 shrink-0 rounded-xl bg-[#a83931] px-4 text-sm font-extrabold">수정하기</button>
         </div>
         {saved && <p role="status" className="mb-4 text-[13px] text-[#9ee2ad]">팀 정보를 저장했어요.</p>}
+        <section aria-labelledby="team-preview-story" className="mb-5">
+          <h2 id="team-preview-story" className="mb-3 text-[15px] font-extrabold">스토리 사진</h2>
+          <StoryThumbnail title={team.title} src={getTeamImageSrc(team.profileImageUrl)}
+            active={songIndex < 0 || currentIndex < 0 || songIndex >= currentIndex} />
+        </section>
         <section aria-labelledby="team-preview-members">
           <h2 id="team-preview-members" className="mb-3 text-[15px] font-extrabold">이 곡의 멤버</h2>
           {team.members.length > 0 ? (
