@@ -6,8 +6,8 @@ import { useEdgeBounce } from '../hooks/useEdgeBounce';
 // 메뉴 아래에 가로로 나열되는 "팀 스토리" 원형 썸네일 — 곡(팀) 하나당 원 하나.
 // 서버(/api/songs)에서 곡 목록을 받아 옆으로 스크롤하며 볼 수 있고,
 // 원을 누르면 그 팀의 상세 페이지(/setlist/:songId)로 이동함.
-// 원 안의 사진은 팀 사진·앨범 사진 대신 아래 기본 사진 두 장을 번갈아 보여줌.
-const FALLBACK_IMAGES = ['/images/story/story-1.jpg', '/images/story/story-2.jpg'];
+// 원 안의 사진은 팀 사진·앨범 사진 대신 모든 팀이 같은 기본 프로필 이미지를 보여줌.
+const FALLBACK_IMAGES = ['/images/story/default-profile.svg'];
 
 /* [기존 — 고정 6개 원] 팀 데이터 연동으로 주석 처리
 const STORIES = [

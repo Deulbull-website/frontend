@@ -114,7 +114,7 @@ export default function Ticket() {
               disabled
               className="h-[54px] rounded-[14px] bg-white/10 text-[15px] font-bold text-white/55"
             >
-              {state === 'before' ? '12.06 (일) 00:00 예매 오픈' : '예매가 마감되었어요'}
+              예매가 마감되었어요
             </button>
           )}
         </div>

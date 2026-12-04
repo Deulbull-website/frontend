@@ -51,9 +51,9 @@ export function ddayLabel(targetIso: string, nowMs: number) {
   return `D+${-d}`;
 }
 
-export type BookingState = 'before' | 'open' | 'closed';
+// 예매 오픈(12/6) 전 제한은 없앰 — 마감 시각이 지나기 전까지는 항상 예매 가능
+export type BookingState = 'open' | 'closed';
 export function bookingState(nowMs: number): BookingState {
-  if (nowMs < new Date(CONCERT.bookingOpenAt).getTime()) return 'before';
   if (nowMs >= new Date(CONCERT.bookingCloseAt).getTime()) return 'closed';
   return 'open';
 }
