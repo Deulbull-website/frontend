@@ -94,7 +94,7 @@ export function useNow(intervalMs = 60000) {
 
 // 서버에서 곡 목록을 아직 못 받았거나(로딩 중·연결 실패) 서버에 곡이 비어 있을 때 대신 보여주는
 // 셋리스트 22곡. 서버에 같은 순서로 곡이 들어 있으면 서버 데이터가 우선이고, 이 목록은 쓰이지 않음.
-// (id는 순서 번호 — 서버에 1번부터 같은 순서로 넣었다면 서버 id와 일치함)
+// 기존 곡 ID는 배열 위치로 유지하고 공연 순서는 아래에서 지정한다.
 // [아티스트, 제목, 보컬, 기타1, 기타2, 베이스, 드럼, 키보드] — '-' 또는 빈 칸은 해당 파트 없음, 키보드가 여러 명이면 쉼표로 구분
 type Row = [string, string, string, string, string, string, string, string];
 const FALLBACK_LIST: Row[] = [
@@ -126,16 +126,24 @@ const PART_LABELS = ['보컬', '기타1', '기타2', '베이스', '드럼', '키
 // 팀 정보 장르는 전 곡 J-Rock
 export const SONG_GENRE = 'J-Rock';
 
-export const FALLBACK_SONGS: Song[] = FALLBACK_LIST.map(([artist, title], i) => ({
-  id: i + 1,
-  sortOrder: i + 1,
-  title,
-  artist,
-  genre: SONG_GENRE,
-  // 서버 데이터가 없을 때의 화면 디자인: 1번째 곡이 재생 중(LIVE)인 모습
-  isCurrent: i === 0,
-  teamProfileImageUrl: null,
-}));
+const PERFORMANCE_SONG_IDS = [
+  12, 2, 3, 4, 16, 13, 1, 20, 7, 17, 6, 9, // 1부
+  14, 5, 18, 21, 8, 22, 15, 11, 10, 19, // 2부
+];
+
+export const FALLBACK_SONGS: Song[] = PERFORMANCE_SONG_IDS.map((id, index) => {
+  const [artist, title] = FALLBACK_LIST[id - 1];
+  return {
+    id,
+    sortOrder: index + 1,
+    title,
+    artist,
+    genre: SONG_GENRE,
+    // 서버 데이터가 없을 때 첫 곡을 재생 중(LIVE)으로 표시
+    isCurrent: index === 0,
+    teamProfileImageUrl: null,
+  };
+});
 
 // 멤버의 인스타 ID와 한 줄 소개 — "곡 번호-이름" 기준. 채워 넣으면 팀 상세 카드에 자동으로 나옴
 // (카드에는 보컬·기타만 보임). 지금 1번 곡(Pray) 값은 디자인 확인용 예시임.
