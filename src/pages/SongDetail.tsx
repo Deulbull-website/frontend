@@ -15,11 +15,6 @@ function partChipClass(part: string) {
   return 'bg-white/12 text-white/85';
 }
 
-// 한 줄 소개·인스타 링크는 보컬과 기타 멤버에게만 보여줌
-function showExtras(part: string) {
-  return part.startsWith('보컬') || part.startsWith('기타');
-}
-
 // 곡 상세 — 곡 정보 + 이 곡의 멤버 카드(2열) + 원곡 듣기
 export default function SongDetail() {
   const { songId = '' } = useParams();
@@ -141,7 +136,7 @@ export default function SongDetail() {
                       </span>
                       <b className="text-base font-extrabold leading-5">{m.name}</b>
                     </span>
-                    {showExtras(m.part) && m.instagramId && (
+                    {m.instagramId && (
                       <a
                         href={`https://www.instagram.com/${m.instagramId.replace(/^@/, '')}/`}
                         target="_blank"
@@ -155,7 +150,7 @@ export default function SongDetail() {
                         {m.instagramId.startsWith('@') ? m.instagramId : `@${m.instagramId}`}
                       </a>
                     )}
-                    {showExtras(m.part) && m.message && (
+                    {m.message && (
                       <p className="mt-[3px] border-t border-white/8 pt-1.5 text-[12.5px] leading-[1.6] text-white/88">
                         “{m.message}”
                       </p>
