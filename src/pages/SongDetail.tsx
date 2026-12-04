@@ -130,7 +130,7 @@ export default function SongDetail() {
                   <FallbackImage
                     src={m.profileImageUrl}
                     alt={`${m.name} 프로필 사진`}
-                    placeholder={`${m.name} 프로필 사진`}
+                    placeholder=""
                     className="aspect-square w-full border-0 bg-[#24232a]"
                   />
                   <div className="flex flex-col gap-[3px] px-3 pb-3 pt-2.5">
