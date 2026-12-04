@@ -21,7 +21,8 @@ export default function SongDetail() {
   const navigate = useNavigate();
   // 홈의 스토리 원에서 들어왔으면(state.from === 'home') 뒤로가기도 홈으로, 아니면 SETLIST로
   const { state, hash } = useLocation();
-  const fromHome = (state as { from?: string } | null)?.from === 'home';
+  const from = (state as { from?: string } | null)?.from; // 어디서 들어왔는지: 홈 스토리 원('home') · 챗봇('chatbot')
+  const fromHome = from === 'home';
   const listenSection = useRef<HTMLElement>(null);
   const [serverSong, setServerSong] = useState<SongDetailData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -79,7 +80,9 @@ export default function SongDetail() {
         <button
           type="button"
           aria-label="뒤로"
-          onClick={() => (fromHome ? navigate('/', { state: { toAbout: true } }) : navigate('/setlist'))}
+          onClick={() =>
+            fromHome ? navigate('/', { state: { toAbout: true } }) : from === 'chatbot' ? navigate('/chatbot') : navigate('/setlist')
+          }
           className="relative ml-4 mt-4 inline-block"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

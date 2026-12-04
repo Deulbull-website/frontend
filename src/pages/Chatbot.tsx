@@ -20,6 +20,17 @@ const NAME_QUESTION = '00이는 어떤 곡을 공연하나요?';
 const NAME_QUESTION_FILL = '는 어떤 곡을 공연하나요?';
 const CHIP_QUESTIONS = QUICK_QUESTIONS.slice(2, 3).concat(QUICK_QUESTIONS.slice(4));
 const MAX_LEN = 200;
+// 팀 정보 보기 등으로 다른 화면에 갔다가 돌아와도 대화가 남도록 이 탭이 열려 있는 동안만 sessionStorage에 저장 (탭을 닫으면 사라짐)
+const STORE_KEY = 'deulbull-chatbot-msgs';
+function loadMsgs(): Msg[] {
+  try {
+    const raw = sessionStorage.getItem(STORE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as Msg[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 interface Msg {
   id: number;
@@ -29,6 +40,13 @@ interface Msg {
   images?: { url: string; alt: string }[];
   links?: { label: string; path: string }[];
   inquiry?: boolean; // 1:1 문의 안내 답변이면 카카오톡 카드도 같이 보여줌
+}
+
+// 저장된 이전 대화의 id와 겹치지 않게 시각 기반으로 만든 id
+let idSeq = 0;
+function nextId() {
+  idSeq = (idSeq + 1) % 100;
+  return Date.now() * 100 + idSeq;
 }
 
 function nowLabel() {
@@ -55,13 +73,20 @@ function Linkified({ text }: { text: string }) {
 }
 
 export default function Chatbot() {
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [msgs, setMsgs] = useState<Msg[]>(loadMsgs);
   const [text, setText] = useState('');
   const [waiting, setWaiting] = useState(false);
-  const idRef = useRef(0);
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const started = msgs.length > 0;
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORE_KEY, JSON.stringify(msgs));
+    } catch {
+      // 저장이 막힌 환경이면 저장 없이 그대로 동작
+    }
+  }, [msgs]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -70,7 +95,7 @@ export default function Chatbot() {
   const send = async (raw: string) => {
     const q = raw.trim().slice(0, MAX_LEN);
     if (!q || waiting) return; // 답변을 기다리는 중에는 중복 전송 막기
-    const mine: Msg = { id: ++idRef.current, from: 'me', text: q, time: nowLabel() };
+    const mine: Msg = { id: nextId(), from: 'me', text: q, time: nowLabel() };
     setMsgs((m) => [...m, mine]);
     setText('');
     setWaiting(true);
@@ -78,12 +103,12 @@ export default function Chatbot() {
       const r = await askChatbot(q);
       setMsgs((m) => [
         ...m,
-        { id: ++idRef.current, from: 'bot', text: r.answer, time: nowLabel(), images: r.images, links: r.links, inquiry: r.answerType === 'INQUIRY' },
+        { id: nextId(), from: 'bot', text: r.answer, time: nowLabel(), images: r.images, links: r.links, inquiry: r.answerType === 'INQUIRY' },
       ]);
     } catch (e) {
       // 서버가 알려준 이유(message)를 그대로 보여줌 (예: 너무 빨리 보냈어요 / 오늘 한도를 모두 사용했어요)
       const reason = e instanceof ApiError && e.message ? e.message : '답변을 가져오지 못했어요. 잠시 후 다시 시도해 주세요.';
-      setMsgs((m) => [...m, { id: ++idRef.current, from: 'bot', text: reason, time: nowLabel() }]);
+      setMsgs((m) => [...m, { id: nextId(), from: 'bot', text: reason, time: nowLabel() }]);
     } finally {
       setWaiting(false);
     }
@@ -177,7 +202,7 @@ export default function Chatbot() {
                     ))}
                   </div>
                 )}
-                {m.inquiry && <KakaoCard text="예매 변경·환불은" />}
+                {m.inquiry && <KakaoCard text="문의사항은" />}
               </div>
             </BotBubble>
           ),
@@ -261,6 +286,7 @@ function TeamLinkButton({ label, path }: { label: string; path: string }) {
   return (
     <Link
       to={path}
+      state={{ from: 'chatbot' }}
       className="flex items-center gap-2.5 rounded-[12px] border border-white/12 bg-white/6 px-3 py-2.5 active:bg-white/12"
     >
       <span className="min-w-0 flex-1">

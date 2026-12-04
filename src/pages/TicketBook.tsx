@@ -101,7 +101,7 @@ export default function TicketBook() {
     } catch (err) {
       sentRef.current = false; // 실패했으면 다시 제출할 수 있게 풀어줌
       if (err instanceof ApiError) {
-        if (err.status === 409) setServerError('지금은 온라인 예매 기간이 아니에요. (12.06 오픈 ~ 12.18 마감)');
+        if (err.status === 409) setServerError('지금은 온라인 예매 기간이 아니에요. (12.04 오픈 ~ 12.18 마감)');
         else if (err.status === 429) setServerError('요청이 너무 많아요. 잠시 후 다시 시도해 주세요.');
         else if (err.status === 400) setServerError('입력하신 정보를 다시 확인해 주세요.');
         else setServerError(err.message);

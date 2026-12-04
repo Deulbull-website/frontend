@@ -16,7 +16,7 @@ export const CONCERT = {
   earlyBirdLabel: '~ 12.18 (금)까지',
   // 한국 시간(+09:00) 기준 시각
   showStartAt: '2026-12-20T17:00:00+09:00',
-  bookingOpenAt: '2026-12-06T00:00:00+09:00',
+  bookingOpenAt: '2026-12-04T00:00:00+09:00',
   bookingCloseAt: '2026-12-19T00:00:00+09:00', // 12-18 23:59:59까지 가능
   earlyBirdDeadlineDay: '2026-12-18T00:00:00+09:00', // D-day 계산용 (마감 날짜)
 } as const;
