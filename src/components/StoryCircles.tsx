@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getSongs, resolveTeamImageUrl, type Song } from '../api/concert';
 import { useEdgeBounce } from '../hooks/useEdgeBounce';
+import StoryThumbnail from './StoryThumbnail';
 
 // 메뉴 아래에 가로로 나열되는 "팀 스토리" 원형 썸네일 — 곡(팀) 하나당 원 하나.
 // 서버(/api/songs)에서 곡 목록을 받아 옆으로 스크롤하며 볼 수 있고,
 // 원을 누르면 그 팀의 상세 페이지(/setlist/:songId)로 이동함.
 // 스토리에 등록한 팀 사진이 없으면 기본 프로필 이미지를 보여줌.
-const FALLBACK_IMAGES = ['/images/story/default-profile.svg'];
-
 /* [기존 — 고정 6개 원] 팀 데이터 연동으로 주석 처리
 const STORIES = [
   { label: '불시', src: '/images/story/story-1.jpg', active: true },
@@ -49,7 +48,6 @@ export default function StoryCircles() {
         <StoryItem
           key={`${song.id}:${song.teamProfileImageUrl ?? ''}`}
           song={song}
-          fallback={FALLBACK_IMAGES[i % FALLBACK_IMAGES.length]}
           active={currentIdx < 0 || i >= currentIdx}
         />
       ))}
@@ -57,10 +55,7 @@ export default function StoryCircles() {
   );
 }
 
-function StoryItem({ song, fallback, active }: { song: Song; fallback: string; active: boolean }) {
-  const [src, setSrc] = useState(() => resolveTeamImageUrl(song.teamProfileImageUrl) ?? fallback);
-  const [failed, setFailed] = useState(false);
-
+function StoryItem({ song, active }: { song: Song; active: boolean }) {
   return (
     <Link
       to={`/setlist/${song.id}`}
@@ -68,32 +63,7 @@ function StoryItem({ song, fallback, active }: { song: Song; fallback: string; a
       state={{ from: 'home' }}
       className="flex w-[66px] flex-none flex-col items-center gap-2 text-xs text-white/86"
     >
-      {/* 바깥 링(2px) → 안쪽 어두운 테두리(2.5px) → 사진 */}
-      <span
-        className="block h-[66px] w-[66px] rounded-full p-0.5"
-        style={{
-          background: active
-            ? 'linear-gradient(135deg, #ffb35c, #ff6a1f 50%, #c4460f)'
-            : 'rgba(255,255,255,.28)',
-        }}
-      >
-        <span className="grid h-full w-full place-items-center overflow-hidden rounded-full border-[2.5px] border-[#0a0a0c] bg-[#1b1b1f]">
-          {failed ? (
-            <span className="px-1 text-center text-[10px] leading-tight text-white/45">{song.title}</span>
-          ) : (
-            <img
-              src={src}
-              alt={song.title}
-              onError={() => {
-                // 팀 사진을 못 불러오면 기본 이미지로, 그것도 안 되면 곡 제목 글자로
-                if (src !== fallback) setSrc(fallback);
-                else setFailed(true);
-              }}
-              className="h-full w-full object-cover"
-            />
-          )}
-        </span>
-      </span>
+      <StoryThumbnail title={song.title} src={resolveTeamImageUrl(song.teamProfileImageUrl)} active={active} />
       <span className="w-full truncate text-center">{song.title}</span>
     </Link>
   );
