@@ -307,15 +307,12 @@ export default function About() {
               </a>
             </div>
           </div>
-          <div className="mt-[33px] flex gap-[22px] text-center text-[11px] text-white/60">
-            <div className="flex flex-col items-center gap-1.5">
-              <span>Design</span>
-              <span className="text-white">김명진</span>
-            </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <span>Develope</span>
-              <span className="text-white">임종욱</span>
-              <span className="text-white">이진현</span>
+          <div className="mt-[33px] flex flex-col items-center gap-1.5 text-center text-[11px] text-white/60">
+            <span>Develope</span>
+            <div className="grid grid-cols-2 gap-x-[14px] gap-y-1.5 text-white">
+              <span>임종욱</span>
+              <span>이진현</span>
+              <span>조영채</span>
             </div>
           </div>
         </Reveal>
