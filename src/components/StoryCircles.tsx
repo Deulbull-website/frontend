@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getSongs, type Song } from '../api/concert';
+import { getSongs, resolveTeamImageUrl, type Song } from '../api/concert';
 import { useEdgeBounce } from '../hooks/useEdgeBounce';
 
 // 메뉴 아래에 가로로 나열되는 "팀 스토리" 원형 썸네일 — 곡(팀) 하나당 원 하나.
 // 서버(/api/songs)에서 곡 목록을 받아 옆으로 스크롤하며 볼 수 있고,
 // 원을 누르면 그 팀의 상세 페이지(/setlist/:songId)로 이동함.
-// 원 안의 사진은 팀 사진·앨범 사진 대신 모든 팀이 같은 기본 프로필 이미지를 보여줌.
+// 스토리에 등록한 팀 사진이 없으면 기본 프로필 이미지를 보여줌.
 const FALLBACK_IMAGES = ['/images/story/default-profile.svg'];
 
 /* [기존 — 고정 6개 원] 팀 데이터 연동으로 주석 처리
@@ -47,7 +47,7 @@ export default function StoryCircles() {
     <div onScroll={onScroll} className="flex gap-3.5 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {songs.map((song, i) => (
         <StoryItem
-          key={song.id}
+          key={`${song.id}:${song.teamProfileImageUrl ?? ''}`}
           song={song}
           fallback={FALLBACK_IMAGES[i % FALLBACK_IMAGES.length]}
           active={currentIdx < 0 || i >= currentIdx}
@@ -58,7 +58,7 @@ export default function StoryCircles() {
 }
 
 function StoryItem({ song, fallback, active }: { song: Song; fallback: string; active: boolean }) {
-  const [src, setSrc] = useState(fallback);
+  const [src, setSrc] = useState(() => resolveTeamImageUrl(song.teamProfileImageUrl) ?? fallback);
   const [failed, setFailed] = useState(false);
 
   return (

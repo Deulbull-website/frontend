@@ -2,6 +2,12 @@
 // 서버 주소는 ApplyForm과 동일하게 VITE_API_BASE_URL(없으면 nip.io 주소)을 씁니다.
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://43-202-195-222.nip.io';
 
+export function resolveTeamImageUrl(imageUrl?: string | null, apiBase = API_BASE) {
+  if (!imageUrl) return undefined;
+  const uploadedImage = imageUrl.match(/^(?:https?:\/\/[^/]+)?(\/api\/team-images\/\d+\/[a-f0-9-]{36}\.(?:jpg|png|webp))$/);
+  return uploadedImage ? `${apiBase.replace(/\/+$/, '')}${uploadedImage[1]}` : imageUrl;
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -106,6 +112,7 @@ export interface SongDetail {
   title: string;
   artist: string;
   genre?: string | null;
+  youtubeUrl?: string | null;
   teamProfileImageUrl?: string | null;
   members: SongMember[];
 }
@@ -115,7 +122,7 @@ export function getSongs() {
 }
 
 export function getSong(songId: number | string) {
-  return request<SongDetail>(`/api/songs/${encodeURIComponent(String(songId))}`);
+  return request<SongDetail>(`/api/songs/${encodeURIComponent(String(songId))}`, { cache: 'no-store' });
 }
 
 

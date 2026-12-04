@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import FallbackImage from '../components/FallbackImage';
-import { getSong, getSongs, type Song, type SongDetail as SongDetailData } from '../api/concert';
-import { SONG_GENRE, YOUTUBE_VIDEO_ID, albumImage } from '../lib/concert';
+import { getSong, getSongs, resolveTeamImageUrl, type Song, type SongDetail as SongDetailData } from '../api/concert';
+import { albumImage, youtubeVideoId } from '../lib/concert';
 
 // 파트별 색 칩: 보컬 주황 · 기타 노랑 · 베이스 파랑 · 드럼 초록 · 키보드 보라 (그 외는 회색)
 function partChipClass(part: string) {
@@ -15,17 +15,14 @@ function partChipClass(part: string) {
   return 'bg-white/12 text-white/85';
 }
 
-// 한 줄 소개·인스타 링크는 보컬과 기타 멤버에게만 보여줌
-function showExtras(part: string) {
-  return part.startsWith('보컬') || part.startsWith('기타');
-}
-
 // 곡 상세 — 곡 정보 + 이 곡의 멤버 카드(2열) + 원곡 듣기
 export default function SongDetail() {
   const { songId = '' } = useParams();
   const navigate = useNavigate();
   // 홈의 스토리 원에서 들어왔으면(state.from === 'home') 뒤로가기도 홈으로, 아니면 SETLIST로
-  const fromHome = (useLocation().state as { from?: string } | null)?.from === 'home';
+  const { state, hash } = useLocation();
+  const fromHome = (state as { from?: string } | null)?.from === 'home';
+  const listenSection = useRef<HTMLElement>(null);
   const [serverSong, setServerSong] = useState<SongDetailData | null>(null);
   const [failed, setFailed] = useState(false);
   const [serverList, setServerList] = useState<Song[]>([]);
@@ -56,16 +53,20 @@ export default function SongDetail() {
   }, [songId]);
 
   const list = serverList;
-  // 서버에서 받은 곡이 지금 주소의 곡과 같을 때만 사용 (이전 곡 정보가 잠깐 남는 것 방지). 장르는 전 곡 J-Rock
   const song: SongDetailData | null =
-    serverSong && String(serverSong.id) === songId ? { ...serverSong, genre: SONG_GENRE } : null;
+    serverSong && String(serverSong.id) === songId ? serverSong : null;
+  const videoId = youtubeVideoId(song?.youtubeUrl);
   const cover = song ? albumImage(song) : null;
   const error = song ? null : failed ? 'notfound' : 'loading';
   const idx = song ? list.findIndex((s) => s.id === song.id) : -1;
 
+  useEffect(() => {
+    if (hash === '#original-song' && song) listenSection.current?.scrollIntoView();
+  }, [hash, song]);
+
   return (
     <div className="mx-auto min-h-screen w-full max-w-[430px] bg-[#0b0a0e] pb-9 text-white">
-      {/* 상단: 팀 사진을 흐리게 깐 헤더 */}
+      {/* 상단: 앨범 커버를 배경으로 사용하는 헤더 */}
       <div className="relative h-[186px] overflow-hidden">
         {cover && (
           <img
@@ -89,7 +90,7 @@ export default function SongDetail() {
           <div className="relative flex items-center gap-4 px-6 pt-4">
             <FallbackImage
               src={cover}
-              alt="팀 사진"
+              alt="앨범 커버"
               placeholder="앨범 커버"
               className="h-[92px] w-[92px] flex-none rounded-xl shadow-[0_10px_30px_rgba(0,0,0,.5)]"
             />
@@ -128,7 +129,7 @@ export default function SongDetail() {
                   className="flex flex-col overflow-hidden rounded-[18px] border border-white/8 bg-[#16151b]"
                 >
                   <FallbackImage
-                    src={m.profileImageUrl}
+                    src={resolveTeamImageUrl(m.profileImageUrl)}
                     alt={`${m.name} 프로필 사진`}
                     placeholder=""
                     className="aspect-square w-full border-0 bg-[#24232a]"
@@ -141,7 +142,7 @@ export default function SongDetail() {
                       </span>
                       <b className="text-base font-extrabold leading-5">{m.name}</b>
                     </span>
-                    {showExtras(m.part) && m.instagramId && (
+                    {m.instagramId && (
                       <a
                         href={`https://www.instagram.com/${m.instagramId.replace(/^@/, '')}/`}
                         target="_blank"
@@ -155,7 +156,7 @@ export default function SongDetail() {
                         {m.instagramId.startsWith('@') ? m.instagramId : `@${m.instagramId}`}
                       </a>
                     )}
-                    {showExtras(m.part) && m.message && (
+                    {m.message && (
                       <p className="mt-[3px] border-t border-white/8 pt-1.5 text-[12.5px] leading-[1.6] text-white/88">
                         “{m.message}”
                       </p>
@@ -166,40 +167,46 @@ export default function SongDetail() {
             </div>
           )}
 
-          <p className="mb-3 mt-12 text-[15px] font-extrabold">원곡 듣기</p>
-          {/* 눌러야 유튜브 영상을 불러와서 화면 안에서 바로 재생 (처음엔 가벼운 썸네일만 보임) */}
-          <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#2a1a14,#16151b)]">
-            {playing ? (
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_VIDEO_ID}?autoplay=1&rel=0`}
-                title={`${song.artist} - ${song.title}`}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                className="absolute inset-0 h-full w-full border-0"
-              />
+          <section ref={listenSection} id="original-song" className="mt-12">
+            <p className="mb-3 text-[15px] font-extrabold">원곡 듣기</p>
+            {videoId ? (
+
+              <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#2a1a14,#16151b)]">
+                {playing ? (
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
+                    title={`${song.artist} - ${song.title}`}
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    className="absolute inset-0 h-full w-full border-0"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPlaying(true)}
+                    aria-label={`${song.title} 원곡 재생`}
+                    className="absolute inset-0 block h-full w-full"
+                  >
+                    <img
+                      src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
+                      alt=""
+                      className="h-full w-full object-cover opacity-80"
+                    />
+                    <span className="absolute left-1/2 top-1/2 grid h-11 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl bg-[#ff0033]">
+                      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M7 4v16l13-8Z" fill="#fff" />
+                      </svg>
+                    </span>
+                    <span className="absolute bottom-2.5 left-3 right-3 truncate text-left text-xs font-bold">
+                      {song.artist} - {song.title}
+                    </span>
+                  </button>
+                )}
+              </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => setPlaying(true)}
-                aria-label={`${song.title} 원곡 재생`}
-                className="absolute inset-0 block h-full w-full"
-              >
-                <img
-                  src={`https://i.ytimg.com/vi/${YOUTUBE_VIDEO_ID}/hqdefault.jpg`}
-                  alt=""
-                  className="h-full w-full object-cover opacity-80"
-                />
-                <span className="absolute left-1/2 top-1/2 grid h-11 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl bg-[#ff0033]">
-                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M7 4v16l13-8Z" fill="#fff" />
-                  </svg>
-                </span>
-                <span className="absolute bottom-2.5 left-3 right-3 truncate text-left text-xs font-bold">
-                  {song.artist} - {song.title}
-                </span>
-              </button>
+              <p className="text-[13px] text-white/58">등록된 원곡 영상이 없어요.</p>
             )}
-          </div>
+          </section>
         </div>
       )}
     </div>
