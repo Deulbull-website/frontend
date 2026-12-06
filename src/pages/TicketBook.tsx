@@ -5,9 +5,16 @@ import { KakaoIcon } from './Ticket';
 import {
   ApiError,
   createReservation,
+  getSongs,
   type PayMethod,
 } from '../api/concert';
 import { CONCERT, PAYMENT, formatPhone, won } from '../lib/concert';
+
+const SERVER_DOWN_MESSAGE = [
+  '일시적으로 서버에 연결되지 않아 예매가 아직 저장되지 않았어요.',
+  "송금하셨다면 이 화면을 닫지 말고 잠시 후 '최종 제출'을 다시 눌러 주세요.",
+  '계속 안 되면 카카오톡 오픈채팅으로 이름·연락처·입금 시각을 알려 주세요.',
+].join('\n');
 
 const POSTER_SRC = '/images/poster/poster-front.jpg';
 const PAY_METHODS: { value: PayMethod; label: string }[] = [
@@ -33,6 +40,9 @@ export default function TicketBook() {
   // 최종 제출 상태: 서버에 예매를 만드는 요청은 STEP 2의 "최종 제출"에서만 한 번 보냄
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  // 1단계 "송금하기"를 누를 때 서버가 살아 있는지 확인 (다운된 줄 모르고 송금부터 하는 일을 막음)
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const sentRef = useRef(false); // 요청이 나간 뒤에는(성공 포함) 연타·재제출로 중복 기록이 생기지 않게 막음
 
@@ -67,8 +77,9 @@ export default function TicketBook() {
     return e;
   };
 
-  // STEP 1 "송금하기": 입력만 확인하고 2단계로 넘어감 (서버에는 아무것도 보내지 않음 → 뒤로 갔다 와도 기록이 쌓이지 않음)
-  const handleSubmit = () => {
+  // STEP 1 "송금하기": 입력을 확인하고, 서버가 응답하는지(셋리스트 조회) 본 뒤 2단계로 넘어감.
+  // 예매는 만들지 않으므로 뒤로 갔다 와도 기록이 쌓이지 않음
+  const handleSubmit = async () => {
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length > 0) {
@@ -79,8 +90,18 @@ export default function TicketBook() {
       else agreeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    setServerError(null);
-    setStep(2);
+    if (checking) return;
+    setCheckError(null);
+    setChecking(true);
+    try {
+      await getSongs(); // DB까지 거쳐 응답하는 API — 되면 예매 저장도 된다고 봄
+      setServerError(null);
+      setStep(2);
+    } catch {
+      setCheckError('지금은 예매 서버에 연결할 수 없어요. 송금하지 말고 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setChecking(false);
+    }
   };
 
   // STEP 2 "최종 제출": 여기서 처음 서버에 예매를 만듦 (한 번만)
@@ -107,6 +128,10 @@ export default function TicketBook() {
         else setServerError(err.message);
       } else {
         setServerError('예매 중 문제가 발생했어요. 잠시 후 다시 시도해 주세요.');
+      }
+      // 송금은 이미 했을 수 있으니, 서버 연결 문제(끊김·5xx)일 때는 닫지 말고 다시 누르라고 안내
+      if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) {
+        setServerError(SERVER_DOWN_MESSAGE);
       }
     } finally {
       setSubmitting(false);
@@ -333,13 +358,19 @@ export default function TicketBook() {
         <div className="mb-4 rounded-[14px] border border-[#e2564a]/30 bg-[#e2564a]/10 px-4 py-3.5 text-[12.5px] leading-[1.7] text-white/88">
           정보를 정확히 입력했는지 확인해주세요. 다음 화면에서 송금을 완료하면 됩니다.
         </div>
+        {checkError && (
+          <p role="alert" className="mb-3 text-center text-[13px] leading-[1.6] text-[#ff8a7d]">
+            {checkError}
+          </p>
+        )}
         <button
           type="button"
-          onClick={handleSubmit}
+          onClick={() => void handleSubmit()}
+          disabled={checking}
           className="flex h-[58px] w-full items-center justify-center gap-2 rounded-[29px] bg-[#f2efe8] text-base font-extrabold text-[#0b0a0e] disabled:opacity-60"
         >
           <s className="text-[13px] font-medium text-[#0b0a0e]/55">{won(onSiteTotal)}</s>
-          {`${won(total)} 송금하기`}
+          {checking ? '확인 중…' : `${won(total)} 송금하기`}
         </button>
       </div>
     </div>
@@ -510,7 +541,7 @@ function Step2({
 
       <div className="fixed inset-x-0 bottom-[34px] z-30 mx-auto w-full max-w-[430px] px-5">
         {error && (
-          <p role="alert" className="mb-2 rounded-xl bg-[#0b0a0e]/90 px-3 py-2 text-center text-[13px] leading-[1.6] text-[#ff8a7d]">
+          <p role="alert" className="mb-2 whitespace-pre-line rounded-xl bg-[#0b0a0e]/90 px-3 py-2 text-center text-[13px] leading-[1.6] text-[#ff8a7d]">
             {error}
           </p>
         )}
