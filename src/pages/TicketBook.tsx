@@ -405,6 +405,29 @@ function Step2({
   onClose: () => void;
 }) {
   const [toast, setToast] = useState(false);
+  // 송금하러 나갔다가(송금 앱·은행 앱) 이 화면으로 돌아오면 "최종 제출 하셨나요?"를 물어봄 — 입금만 하고 제출을 깜빡하는 일 방지
+  const leftRef = useRef(false);
+  const [askSubmit, setAskSubmit] = useState(false);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && leftRef.current && !done) setAskSubmit(true);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [done]);
+
+  // 제출 전에 탭을 닫거나 새로고침하려 하면 브라우저가 한 번 더 확인
+  useEffect(() => {
+    if (done) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [done]);
+
   // 입금처는 서버 응답이 아니라 lib/concert.ts의 PAYMENT 값을 사용
   const bank = PAYMENT.bankName;
   const holder = PAYMENT.accountHolder;
@@ -428,6 +451,7 @@ function Step2({
         document.body.removeChild(ta);
       }
     }
+    leftRef.current = true;
     setToast(true);
     window.setTimeout(() => setToast(false), 1800);
   };
@@ -436,8 +460,10 @@ function Step2({
     payMethod === '카카오페이' ? (
       <>
         <span className="inline-flex h-7 items-center gap-1 rounded-[14px] bg-[#FEE500] px-2.5 text-sm font-black text-[#191919]">
-          <KakaoIcon size={15} />
-          pay
+          <span className="flex h-[15px] w-[15px] items-center justify-center">
+            <KakaoIcon size={15} />
+          </span>
+          <span className="leading-none">pay</span>
         </span>
         카카오페이 송금
       </>
@@ -462,6 +488,25 @@ function Step2({
         <p className="mb-5 text-sm text-white/64">
           {name}님 · 티켓 {qty}매 · <b className="text-white">{won(total)}</b>
         </p>
+        <div className="mb-5 mt-8 flex items-center gap-2.5 rounded-[14px] border border-[#e2564a]/45 bg-[#e2564a]/12 px-4 py-3 text-[13px] leading-[1.6] text-white/92">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="h-[52px] w-[52px] shrink-0 text-[#ff9a8f]"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3.6 2.8 19.4a1 1 0 0 0 .87 1.5h16.66a1 1 0 0 0 .87-1.5L12 3.6Z" />
+            <path d="M12 9.8v4.6" />
+            <circle cx="12" cy="17.2" r=".6" fill="currentColor" />
+          </svg>
+          <p className="m-0 break-keep">
+            송금 후 <b className="text-[#ff9a8f]">"최종 제출"</b> 버튼을 눌러주셔야 예매 확인이 가능해요. 송금을 마친 뒤 지금 화면으로 돌아와 최종 제출 버튼을 꼭 눌러주세요!
+          </p>
+        </div>
 
         {isAccount ? (
           <>
@@ -492,6 +537,9 @@ function Step2({
               href={payLink}
               target="_blank"
               rel="noreferrer"
+              onClick={() => {
+                leftRef.current = true;
+              }}
               className={`flex h-[54px] items-center justify-center rounded-2xl text-base font-extrabold ${
                 payMethod === '카카오페이' ? 'bg-[#FEE500] text-[#191919]' : 'bg-[#03c75a] text-[#04140a]'
               }`}
@@ -499,20 +547,20 @@ function Step2({
               {payMethod}로 {won(total)} 송금하기
             </a>
             <p className="mt-1.5 text-xs leading-[1.6] text-white/58">
-              송금 화면으로 넘어가지 않으면 버튼을 다시 눌러주세요.
+              위 버튼을 누르면 송금페이지로 이동해요!
             </p>
           </>
         )}
 
         <div className="mt-[22px] rounded-[18px] border border-white/8 bg-[#16151b] p-[18px]">
-          <ul className="m-0 flex list-disc flex-col gap-[7px] pl-[18px] text-[13px] leading-[1.6] text-white/78">
+          <ul className="m-0 flex list-disc flex-col gap-[7px] break-keep pl-[18px] text-[13px] leading-[1.6] text-white/78">
             {isAccount ? (
               <>
                 <li>
                   이체를 마친 뒤 <b className="text-white">최종 제출</b>을 눌러주세요.
                 </li>
                 <li>입금자명은 예매자 이름과 같게 해주세요.</li>
-                <li>입금 확인 후 24시간 이내에 안내 문자가 가요.</li>
+                <li>입금 확인 후 24시간 이내에 안내 문자가 전송돼요.</li>
               </>
             ) : (
               <>
@@ -520,7 +568,7 @@ function Step2({
                   송금을 마친 뒤 <b className="text-white">최종 제출</b>을 눌러주세요.
                 </li>
                 <li>입금자명은 예매자 이름과 같게 해주세요.</li>
-                <li>입금 확인 후 24시간 이내에 입력하신 번호로 안내 문자가 가요.</li>
+                <li>입금 확인 후 24시간 이내에 입력하신 번호로 안내 문자가 전송돼요.</li>
                 <li>연락이 오지 않으면 CONTACT 탭으로 문의해주세요.</li>
               </>
             )}
@@ -539,7 +587,7 @@ function Step2({
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-[34px] z-30 mx-auto w-full max-w-[430px] px-5">
+      <div className="fixed inset-x-0 bottom-[56px] z-30 mx-auto w-full max-w-[430px] px-5">
         {error && (
           <p role="alert" className="mb-2 whitespace-pre-line rounded-xl bg-[#0b0a0e]/90 px-3 py-2 text-center text-[13px] leading-[1.6] text-[#ff8a7d]">
             {error}
@@ -549,11 +597,50 @@ function Step2({
           type="button"
           onClick={onSubmit}
           disabled={submitting || done}
-          className="flex h-[54px] w-full items-center justify-center rounded-[27px] bg-[#f2efe8] text-base font-extrabold text-[#0b0a0e] disabled:opacity-60"
+          className="flex h-[54px] w-full animate-[nudge_1.8s_ease-in-out_infinite] items-center justify-center rounded-2xl bg-[#f2efe8] text-base font-extrabold text-[#0b0a0e] disabled:animate-none disabled:opacity-60"
         >
           {submitting ? '제출 중…' : '최종 제출'}
         </button>
       </div>
+
+      {askSubmit && !done && (
+        <div className="fixed inset-0 z-50 bg-black/60">
+          <div className="mx-auto h-full w-full max-w-[430px]">
+            <div
+              role="dialog"
+              aria-labelledby="ask-t"
+              className="absolute inset-x-6 top-[250px] mx-auto flex max-w-[382px] flex-col items-center gap-3 rounded-3xl bg-[#1b1a20] px-6 pb-[22px] pt-[30px] text-center"
+            >
+              <h2 id="ask-t" className="text-xl font-black">
+                송금을 마치셨나요?
+              </h2>
+              <p className="text-sm leading-[1.7] text-white/78">
+                <b className="text-white">‘최종 제출’을 눌러야</b> 예매가 접수돼요.
+                <br />
+                송금하셨다면 지금 제출해 주세요.
+              </p>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  setAskSubmit(false);
+                  onSubmit();
+                }}
+                className="mt-2 h-[54px] w-full rounded-[27px] bg-[#f2efe8] text-base font-extrabold text-[#0b0a0e] disabled:opacity-60"
+              >
+                네, 최종 제출할게요
+              </button>
+              <button
+                type="button"
+                onClick={() => setAskSubmit(false)}
+                className="h-11 w-full rounded-[22px] text-[14px] font-bold text-white/70"
+              >
+                아직 송금 전이에요
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {done && (
         <div className="fixed inset-0 z-50 bg-black/60">
@@ -636,8 +723,10 @@ function PayBadge({ method }: { method: PayMethod }) {
   if (method === '카카오페이')
     return (
       <span className="inline-flex h-[22px] items-center gap-[3px] rounded-[11px] bg-[#FEE500] px-2 text-[11px] font-black text-[#191919]">
-        <KakaoIcon size={12} />
-        pay
+        <span className="flex h-3 w-3 items-center justify-center">
+          <KakaoIcon size={12} />
+        </span>
+        <span className="leading-none">pay</span>
       </span>
     );
   if (method === '네이버페이')
